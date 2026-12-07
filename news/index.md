@@ -1,5 +1,26 @@
 # Changelog
 
+## batchit 26.10.24
+
+- **A job prints four new memory lines on exit, read from the limit
+  cgroup.** The limit cgroup is the cgroup whose `memory.max` the kernel
+  enforces. The job finds it by a walk up from its own cgroup. The lines
+  are `batchit_memory_max_bytes`, `batchit_unreclaimable_peak_bytes`,
+  `batchit_unreclaimable_sample_seconds` and `batchit_oom_kill`.
+  [`?slurm_write`](https://papadopoulos-lab.github.io/batchit/reference/slurm_write.md)
+  says what each one measures
+  (skalkidou-lab/structural-mht-registry-data#45).
+- **`batchit_memory_peak_bytes` does not show how close a job came to
+  being killed.** It includes page cache, which the kernel frees on
+  demand. Job 216 logged `batchit_memory_peak_bytes 102005678080`
+  against a 95G limit (102005473280 bytes) and finished with exit
+  code 0. The limit cgroup of job 217 showed 5946 reclaim events (`max`
+  in `memory.events`) and `oom_kill 0`, with `memory.peak` equal to its
+  `memory.max` of 102005473280 bytes.
+- **A memory value that is not a count prints its unavailable marker.**
+  This also applies to `batchit_memory_peak_bytes`, which before printed
+  whatever text its counter held.
+
 ## batchit 26.10.23
 
 - **The mirai-injected names are declared in the one function that uses

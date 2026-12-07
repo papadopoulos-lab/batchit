@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">batchit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.10.23</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.10.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,15 @@
       <small>Source: <a href="https://github.com/papadopoulos-lab/batchit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="26.10.24" id="batchit-261024">batchit 26.10.24<a class="anchor" aria-label="anchor" href="#batchit-261024"></a></h2>
+<ul><li>
+<strong>A job prints four new memory lines on exit, read from the limit cgroup.</strong> The limit cgroup is the cgroup whose <code>memory.max</code> the kernel enforces. The job finds it by a walk up from its own cgroup. The lines are <code>batchit_memory_max_bytes</code>, <code>batchit_unreclaimable_peak_bytes</code>, <code>batchit_unreclaimable_sample_seconds</code> and <code>batchit_oom_kill</code>. <code><a href="../reference/slurm_write.html">?slurm_write</a></code> says what each one measures (skalkidou-lab/structural-mht-registry-data#45).</li>
+<li>
+<strong><code>batchit_memory_peak_bytes</code> does not show how close a job came to being killed.</strong> It includes page cache, which the kernel frees on demand. Job 216 logged <code>batchit_memory_peak_bytes 102005678080</code> against a 95G limit (102005473280 bytes) and finished with exit code 0. The limit cgroup of job 217 showed 5946 reclaim events (<code>max</code> in <code>memory.events</code>) and <code>oom_kill 0</code>, with <code>memory.peak</code> equal to its <code>memory.max</code> of 102005473280 bytes.</li>
+<li>
+<strong>A memory value that is not a count prints its unavailable marker.</strong> This also applies to <code>batchit_memory_peak_bytes</code>, which before printed whatever text its counter held.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="26.10.23" id="batchit-261023">batchit 26.10.23<a class="anchor" aria-label="anchor" href="#batchit-261023"></a></h2>
 <ul><li>
