@@ -39,22 +39,9 @@ Four items reach every job file, and no argument controls them.
 \enumerate{
 \item The output and error paths, under \code{dir}.
 \item A start timestamp, before the job body.
-\item Peak memory, read on exit.
+\item The memory lines, printed on exit. The next section names them.
 \item An end timestamp and the exit code, from an \code{EXIT} trap.
 }
-
-Item 3 reads the cgroup v2 counter of the job's own cgroup. The job derives
-that path at run time from \verb{/proc/self/cgroup}. The root counter
-\verb{/sys/fs/cgroup/memory.peak} is not readable inside a Slurm job.
-
-A job that cannot read its counter prints \code{batchit_peak_memory_unavailable}.
-It reports no number. batchit reads no second counter. \code{VmHWM} from
-\verb{/proc/self/status} measures the job's own shell. It read 4,744 kB against a
-payload that held 2,000,000,000 bytes in a child R process.
-
-The option \code{batchit.memory_peak_path} names an explicit counter and turns
-the derivation off. Set it where the cluster keeps the counter somewhere
-else.
 
 The trap captures the exit status in its first statement. So the job
 reports the status its body exited with, and not the status of the trap's
@@ -63,6 +50,87 @@ own work.
 A job file runs under \verb{set -euo pipefail}. The body stops at its first
 failing command, which is what a chain built on \code{--dependency=afterok}
 needs.
+}
+
+\section{The memory lines on exit}{
+
+The \code{EXIT} trap prints five lines in this order, after \code{batchit_end} and
+before \code{batchit_exit_code}. A value it cannot read gives a marker instead.
+The list of markers comes below.
+\enumerate{
+\item \code{batchit_memory_peak_bytes}: \code{memory.peak} of the job shell's own
+cgroup, in bytes. It includes page cache, which the kernel frees on
+demand.
+\item \code{batchit_memory_max_bytes}: \code{memory.max} of the limit cgroup, in bytes.
+It is the literal \code{max} when no cgroup on the walk has a numeric limit.
+\item \code{batchit_unreclaimable_peak_bytes}: the largest sample of the
+unreclaimable bytes of the limit cgroup.
+\item \verb{batchit_unreclaimable_sample_seconds 10}: the interval between two
+samples, in seconds.
+\item \code{batchit_oom_kill}: the count of OOM kills in the subtree of the limit
+cgroup during the job.
+}
+
+To find how close a job came to being killed, compare
+\code{batchit_unreclaimable_peak_bytes} with \code{batchit_memory_max_bytes}, and
+read \code{batchit_oom_kill}. Do not use \code{batchit_memory_peak_bytes} for this.
+It reaches the limit on any job that reads enough data, with no kill. Jobs
+216 and 217 on a single-node Slurm cluster each reached their 95G limit and
+had 0 OOM kills.
+
+The limit cgroup is the cgroup whose \code{memory.max} the kernel enforces. A
+Slurm job shell runs in a cgroup with no limit of its own. So the job walks
+up from the directory of the peak counter while a directory holds a
+readable \code{memory.max}. The smallest numeric \code{memory.max} wins. On a tie the
+outermost one wins, because it charges everything the OOM killer charges.
+With no numeric limit on the walk, the limit cgroup is the starting
+directory. A starting directory with no readable \code{memory.events} gives no
+limit cgroup. The job finds the limit cgroup once, before the body.
+
+One unreclaimable sample is \code{memory.current - (file - shmem) - slab_reclaimable} of the limit cgroup, clamped at 0. The fields \code{file},
+\code{shmem} and \code{slab_reclaimable} come from \code{memory.stat}. The job takes one
+sample before the body, one every 10 s, and one in the exit trap. The
+value is an approximation of what the OOM killer cannot free. It assumes
+that swap is off. It ignores dirty and unevictable file pages, because it
+counts every file page outside shmem as reclaimable. It can miss a spike
+shorter than 10 s.
+
+A background loop takes the 10 s samples. The job disowns the loop, so a
+bare \code{wait} in the job body still returns. The exit trap sends SIGSTOP to
+the loop, then SIGKILL to the children of the loop, then SIGKILL to the
+loop. So no sampler process outlives the exit trap.
+
+\code{batchit_oom_kill} is the \code{oom_kill} count in \code{memory.events} of the limit
+cgroup at exit, less the count the job read before the body. So a kill
+from before the job does not count. This line is the verdict of the OOM
+killer itself.
+
+A value that cannot be read, or that is not a count, prints its marker and
+no number. There are four markers:
+\itemize{
+\item \code{batchit_peak_memory_unavailable} replaces \code{batchit_memory_peak_bytes}.
+\item \code{batchit_memory_max_unavailable} replaces \code{batchit_memory_max_bytes}.
+\item \code{batchit_unreclaimable_peak_unavailable} replaces both unreclaimable
+lines.
+\item \code{batchit_oom_kill_unavailable} replaces \code{batchit_oom_kill}.
+}
+
+With no limit cgroup, every line except \code{batchit_memory_peak_bytes} prints
+its marker.
+batchit reads no second counter. \code{VmHWM} from \verb{/proc/self/status} measures
+the job's own shell. It read 4,744 kB against a payload that held
+2,000,000,000 bytes in a child R process.
+
+The lines print only if the job shell lives to run its exit trap. If the
+OOM killer kills the job shell itself, nothing prints. The Slurm job state
+still records the kill.
+
+The option \code{batchit.memory_peak_path} names an explicit peak counter and
+turns the derivation from \verb{/proc/self/cgroup} off. Set it where the cluster
+keeps the counter somewhere else. The walk to the limit cgroup then starts
+from the directory of that counter. The root counter
+\verb{/sys/fs/cgroup/memory.peak} is not readable inside a Slurm job, so the
+default reads the job shell's own cgroup.
 }
 
 \section{The version gate and its interpreter}{

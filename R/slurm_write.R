@@ -294,12 +294,314 @@
   return(c(
     assign_path,
     "",
+    "# Every number this job prints passes this test first. A read that fails",
+    "# or gives anything else prints the unavailable marker instead.",
+    "batchit_is_count() {",
+    "  case $1 in",
+    "    '' | *[!0-9]*) return 1 ;;",
+    "    *) return 0 ;;",
+    "  esac",
+    "}",
+    "",
     "batchit_record_peak_memory() {",
+    "  batchit_value=\"\"",
     "  if [ -r \"$batchit_memory_peak_path\" ]; then",
-    "    printf 'batchit_memory_peak_bytes %s\\n' \\",
-    "      \"$(cat -- \"$batchit_memory_peak_path\")\"",
+    "    batchit_value=$(cat -- \"$batchit_memory_peak_path\" 2>/dev/null)",
+    "  fi",
+    "  if batchit_is_count \"$batchit_value\"; then",
+    "    printf 'batchit_memory_peak_bytes %s\\n' \"$batchit_value\"",
     "  else",
     "    printf 'batchit_peak_memory_unavailable\\n'",
+    "  fi",
+    "}",
+    "",
+    .slurm_write_limit_cgroup_lines(),
+    "",
+    .slurm_write_unreclaimable_lines()
+  ))
+}
+
+#' Build the shell lines that find the limit cgroup and report on it.
+#'
+#' @return Character vector of shell lines.
+#' @noRd
+.slurm_write_limit_cgroup_lines <- function() {
+  # The walk runs once, before the body. The exit trap reads memory.max and
+  # memory.events of the cgroup that walk chose, and does not walk again.
+  #
+  # Every command that can fail before the body carries `|| ...` or sits in
+  # an `if` condition. The job runs under `set -e`, and a missing or
+  # unreadable file MUST NOT kill it.
+  #
+  # The oom_kill delta must itself pass batchit_is_count, so a negative delta
+  # prints the marker. A negative delta has no meaning for a kill count.
+  return(c(
+    "# The limit cgroup: the cgroup whose memory.max the kernel enforces. A",
+    "# Slurm job script runs in a cgroup with no limit of its own, so the walk",
+    "# starts at the directory of the peak counter and goes up while the",
+    "# directory holds a readable memory.max. The smallest numeric memory.max",
+    "# wins. On a tie the outermost wins, because it charges everything the",
+    "# killer charges. With no numeric limit, the starting directory wins. A",
+    "# starting directory with no readable memory.events gives no limit cgroup.",
+    "batchit_find_limit_cgroup() {",
+    "  batchit_limit_cgroup=\"\"",
+    "  if [ -z \"$batchit_memory_peak_path\" ]; then",
+    "    return 0",
+    "  fi",
+    "  batchit_dir=$(dirname -- \"$batchit_memory_peak_path\")",
+    "  if [ ! -r \"$batchit_dir/memory.events\" ]; then",
+    "    return 0",
+    "  fi",
+    "  batchit_best=\"$batchit_dir\"",
+    "  batchit_best_max=\"\"",
+    "  while [ -r \"$batchit_dir/memory.max\" ]; do",
+    "    batchit_value=$(cat -- \"$batchit_dir/memory.max\" 2>/dev/null) ||",
+    "      batchit_value=\"\"",
+    "    # -le, not -lt: the walk goes outwards, so a tie moves to the outer one.",
+    "    if batchit_is_count \"$batchit_value\" &&",
+    "      { [ -z \"$batchit_best_max\" ] ||",
+    "        [ \"$batchit_value\" -le \"$batchit_best_max\" ]; }; then",
+    "      batchit_best=\"$batchit_dir\"",
+    "      batchit_best_max=\"$batchit_value\"",
+    "    fi",
+    "    batchit_parent=$(dirname -- \"$batchit_dir\")",
+    "    if [ \"$batchit_parent\" = \"$batchit_dir\" ]; then",
+    "      break",
+    "    fi",
+    "    batchit_dir=\"$batchit_parent\"",
+    "  done",
+    "  batchit_limit_cgroup=\"$batchit_best\"",
+    "}",
+    "",
+    "batchit_read_oom_kill() {",
+    "  awk '$1 == \"oom_kill\" { print $2 }' \\",
+    "    \"$batchit_limit_cgroup/memory.events\" 2>/dev/null || true",
+    "}",
+    "",
+    "batchit_record_memory_max() {",
+    "  batchit_value=\"\"",
+    "  if [ -n \"$batchit_limit_cgroup\" ] &&",
+    "    [ -r \"$batchit_limit_cgroup/memory.max\" ]; then",
+    "    batchit_value=$(cat -- \"$batchit_limit_cgroup/memory.max\" 2>/dev/null)",
+    "  fi",
+    "  if batchit_is_count \"$batchit_value\" || [ \"$batchit_value\" = max ]; then",
+    "    printf 'batchit_memory_max_bytes %s\\n' \"$batchit_value\"",
+    "  else",
+    "    printf 'batchit_memory_max_unavailable\\n'",
+    "  fi",
+    "}",
+    "",
+    "# A delta, so that kills the cgroup recorded before the body are not",
+    "# counted.",
+    "batchit_record_oom_kill() {",
+    "  batchit_value=\"\"",
+    "  if [ -n \"$batchit_limit_cgroup\" ]; then",
+    "    batchit_value=$(batchit_read_oom_kill)",
+    "  fi",
+    "  if batchit_is_count \"$batchit_oom_kill_start\" &&",
+    "    batchit_is_count \"$batchit_value\"; then",
+    "    batchit_value=$((10#$batchit_value - 10#$batchit_oom_kill_start))",
+    "  else",
+    "    batchit_value=\"\"",
+    "  fi",
+    "  if batchit_is_count \"$batchit_value\"; then",
+    "    printf 'batchit_oom_kill %s\\n' \"$batchit_value\"",
+    "  else",
+    "    printf 'batchit_oom_kill_unavailable\\n'",
+    "  fi",
+    "}",
+    "",
+    "batchit_find_limit_cgroup",
+    "batchit_oom_kill_start=\"\"",
+    "if [ -n \"$batchit_limit_cgroup\" ]; then",
+    "  batchit_oom_kill_start=$(batchit_read_oom_kill)",
+    "fi"
+  ))
+}
+
+#' Build the shell lines that sample the unreclaimable bytes of the limit
+#' cgroup.
+#'
+#' @return Character vector of shell lines.
+#' @noRd
+.slurm_write_unreclaimable_lines <- function() {
+  # Three sources give the peak: one sample in the foreground before the body,
+  # one sample every 10 s from a background loop, and one sample in the exit
+  # trap. The loop runs in a subshell, so it keeps its own maximum in a
+  # temporary file, and the trap reads that file.
+  #
+  # The peak prints only when the first sample, the temporary file and the
+  # final sample are all valid. A loop sample that fails is skipped, and a job
+  # shorter than 10 s has no loop sample at all.
+  #
+  # The job disowns the loop. A bare `wait` in the body then does not wait
+  # for a loop that never ends. A disowned process is not a child that `wait`
+  # accepts (bash prints "is not a child of this shell"), so the trap polls
+  # `kill -0` instead.
+  #
+  # The trap stops the loop in four steps, so that no sampler process
+  # outlives the job:
+  # 1. SIGSTOP the loop. The kernel refuses a fork while a signal is pending,
+  #    so from here the loop cannot start a new child.
+  # 2. SIGKILL the children of the loop, by parent pid, not by pattern. A
+  #    kill of the loop alone leaves its `sleep` running.
+  # 3. SIGKILL the loop.
+  # 4. Poll `kill -0` until the loop is gone.
+  # A sample reads its files with the `read` builtin, so the only children
+  # the loop ever has are `sleep` and `mv`. They start no process of their
+  # own, so step 2 reaches every process the loop started.
+  #
+  # The loop can die at any point, so it writes its maximum to a second
+  # path and renames that over the file the trap reads. A rename is atomic,
+  # so the trap reads the old value or the new one, never a torn file. The
+  # trap removes both paths.
+  return(c(
+    "# Unreclaimable bytes of the limit cgroup: memory.current less the file",
+    "# pages that are not shmem, less the reclaimable slab, clamped at 0.",
+    "batchit_unreclaimable_sample_seconds=10",
+    "batchit_unreclaimable_first=\"\"",
+    "batchit_unreclaimable_file=\"\"",
+    "batchit_unreclaimable_pid=\"\"",
+    "",
+    "# Sets batchit_file, batchit_shmem and batchit_slab from memory.stat,",
+    "# with builtins only, so a sample starts no process.",
+    "batchit_read_stats() {",
+    "  batchit_file=\"\"",
+    "  batchit_shmem=\"\"",
+    "  batchit_slab=\"\"",
+    "  {",
+    "    while read -r batchit_key batchit_rest; do",
+    "      case $batchit_key in",
+    "        file) batchit_file=\"$batchit_rest\" ;;",
+    "        shmem) batchit_shmem=\"$batchit_rest\" ;;",
+    "        slab_reclaimable) batchit_slab=\"$batchit_rest\" ;;",
+    "      esac",
+    "    done <\"$batchit_limit_cgroup/memory.stat\"",
+    "  } 2>/dev/null || true",
+    "}",
+    "",
+    "# Sets batchit_sample to the bytes now, or to \"\" when a read fails.",
+    "batchit_sample_unreclaimable() {",
+    "  batchit_sample=\"\"",
+    "  if [ -z \"$batchit_limit_cgroup\" ]; then",
+    "    return 0",
+    "  fi",
+    "  batchit_current=\"\"",
+    "  {",
+    "    read -r batchit_current <\"$batchit_limit_cgroup/memory.current\"",
+    "  } 2>/dev/null || true",
+    "  batchit_read_stats",
+    "  if batchit_is_count \"$batchit_current\" &&",
+    "    batchit_is_count \"$batchit_file\" &&",
+    "    batchit_is_count \"$batchit_shmem\" &&",
+    "    batchit_is_count \"$batchit_slab\"; then",
+    "    batchit_sample=$((10#$batchit_current -",
+    "      (10#$batchit_file - 10#$batchit_shmem) - 10#$batchit_slab))",
+    "    if [ \"$batchit_sample\" -lt 0 ]; then",
+    "      batchit_sample=0",
+    "    fi",
+    "  fi",
+    "}",
+    "",
+    "# Runs in a subshell, with errexit off.",
+    "batchit_unreclaimable_loop() {",
+    "  set +e",
+    "  batchit_loop_peak=\"\"",
+    "  while :; do",
+    "    sleep \"$batchit_unreclaimable_sample_seconds\"",
+    "    batchit_sample_unreclaimable",
+    "    if batchit_is_count \"$batchit_sample\" &&",
+    "      { [ -z \"$batchit_loop_peak\" ] ||",
+    "        [ \"$batchit_sample\" -gt \"$batchit_loop_peak\" ]; }; then",
+    "      batchit_loop_peak=\"$batchit_sample\"",
+    "      printf '%s\\n' \"$batchit_loop_peak\" \\",
+    "        >\"$batchit_unreclaimable_file.next\" &&",
+    "        mv -f -- \"$batchit_unreclaimable_file.next\" \\",
+    "          \"$batchit_unreclaimable_file\"",
+    "    fi",
+    "  done",
+    "}",
+    "",
+    "batchit_start_unreclaimable_sampler() {",
+    "  batchit_sample_unreclaimable",
+    "  batchit_unreclaimable_first=\"$batchit_sample\"",
+    "  if ! batchit_is_count \"$batchit_unreclaimable_first\"; then",
+    "    return 0",
+    "  fi",
+    "  batchit_unreclaimable_file=$(mktemp 2>/dev/null) ||",
+    "    batchit_unreclaimable_file=\"\"",
+    "  if [ -z \"$batchit_unreclaimable_file\" ]; then",
+    "    return 0",
+    "  fi",
+    "  (batchit_unreclaimable_loop) </dev/null >/dev/null 2>&1 &",
+    "  batchit_unreclaimable_pid=$!",
+    "  disown \"$batchit_unreclaimable_pid\" 2>/dev/null || true",
+    "}",
+    "",
+    "# SIGKILLs every process whose parent pid is $1. Without pkill (procps),",
+    "# it reads the parent pid from /proc/<pid>/stat.",
+    "batchit_kill_children() {",
+    "  if command -v pkill >/dev/null 2>&1; then",
+    "    pkill -KILL -P \"$1\" >/dev/null 2>&1",
+    "    return 0",
+    "  fi",
+    "  for batchit_proc in /proc/[0-9]*/stat; do",
+    "    {",
+    "      read -r batchit_cpid batchit_comm batchit_state batchit_ppid \\",
+    "        batchit_rest <\"$batchit_proc\"",
+    "    } 2>/dev/null || continue",
+    "    if [ \"$batchit_ppid\" = \"$1\" ]; then",
+    "      kill -KILL \"$batchit_cpid\" >/dev/null 2>&1",
+    "    fi",
+    "  done",
+    "}",
+    "",
+    "# Runs in the exit trap, after set +e.",
+    "batchit_stop_unreclaimable_sampler() {",
+    "  if [ -z \"$batchit_unreclaimable_pid\" ]; then",
+    "    return 0",
+    "  fi",
+    "  kill -STOP \"$batchit_unreclaimable_pid\" >/dev/null 2>&1",
+    "  batchit_kill_children \"$batchit_unreclaimable_pid\"",
+    "  kill -KILL \"$batchit_unreclaimable_pid\" >/dev/null 2>&1",
+    "  # SIGKILL cannot be caught, so this ends. The bound only keeps a kernel",
+    "  # fault from hanging the job for ever.",
+    "  batchit_polls=0",
+    "  while kill -0 \"$batchit_unreclaimable_pid\" 2>/dev/null &&",
+    "    [ \"$batchit_polls\" -lt 100 ]; do",
+    "    sleep 0.1",
+    "    batchit_polls=$((batchit_polls + 1))",
+    "  done",
+    "  batchit_unreclaimable_pid=\"\"",
+    "}",
+    "",
+    "batchit_record_unreclaimable_peak() {",
+    "  batchit_stop_unreclaimable_sampler",
+    "  batchit_sample_unreclaimable",
+    "  batchit_value=\"\"",
+    "  if batchit_is_count \"$batchit_unreclaimable_first\" &&",
+    "    [ -n \"$batchit_unreclaimable_file\" ] &&",
+    "    batchit_is_count \"$batchit_sample\"; then",
+    "    batchit_value=\"$batchit_unreclaimable_first\"",
+    "    if [ \"$batchit_sample\" -gt \"$batchit_value\" ]; then",
+    "      batchit_value=\"$batchit_sample\"",
+    "    fi",
+    "    batchit_loop_value=$(cat -- \"$batchit_unreclaimable_file\" 2>/dev/null)",
+    "    if batchit_is_count \"$batchit_loop_value\" &&",
+    "      [ \"$batchit_loop_value\" -gt \"$batchit_value\" ]; then",
+    "      batchit_value=\"$batchit_loop_value\"",
+    "    fi",
+    "  fi",
+    "  if [ -n \"$batchit_unreclaimable_file\" ]; then",
+    "    rm -f -- \"$batchit_unreclaimable_file\" \\",
+    "      \"$batchit_unreclaimable_file.next\"",
+    "  fi",
+    "  if batchit_is_count \"$batchit_value\"; then",
+    "    printf 'batchit_unreclaimable_peak_bytes %s\\n' \"$batchit_value\"",
+    "    printf 'batchit_unreclaimable_sample_seconds %s\\n' \\",
+    "      \"$batchit_unreclaimable_sample_seconds\"",
+    "  else",
+    "    printf 'batchit_unreclaimable_peak_unavailable\\n'",
     "  fi",
     "}"
   ))
@@ -354,10 +656,14 @@
     "  set +e",
     "  printf 'batchit_end %s\\n' \"$(date -Iseconds)\"",
     "  batchit_record_peak_memory",
+    "  batchit_record_memory_max",
+    "  batchit_record_unreclaimable_peak",
+    "  batchit_record_oom_kill",
     "  printf 'batchit_exit_code %s\\n' \"$batchit_status\"",
     "  exit \"$batchit_status\"",
     "}",
     "trap batchit_on_exit EXIT",
+    "batchit_start_unreclaimable_sampler",
     ""
   )
   gate <- .slurm_write_version_gate_lines(job[["require_r_package"]])
@@ -461,21 +767,8 @@
 #'
 #' 1. The output and error paths, under `dir`.
 #' 2. A start timestamp, before the job body.
-#' 3. Peak memory, read on exit.
+#' 3. The memory lines, printed on exit. The next section names them.
 #' 4. An end timestamp and the exit code, from an `EXIT` trap.
-#'
-#' Item 3 reads the cgroup v2 counter of the job's own cgroup. The job derives
-#' that path at run time from `/proc/self/cgroup`. The root counter
-#' `/sys/fs/cgroup/memory.peak` is not readable inside a Slurm job.
-#'
-#' A job that cannot read its counter prints `batchit_peak_memory_unavailable`.
-#' It reports no number. batchit reads no second counter. `VmHWM` from
-#' `/proc/self/status` measures the job's own shell. It read 4,744 kB against a
-#' payload that held 2,000,000,000 bytes in a child R process.
-#'
-#' The option `batchit.memory_peak_path` names an explicit counter and turns
-#' the derivation off. Set it where the cluster keeps the counter somewhere
-#' else.
 #'
 #' The trap captures the exit status in its first statement. So the job
 #' reports the status its body exited with, and not the status of the trap's
@@ -484,6 +777,84 @@
 #' A job file runs under `set -euo pipefail`. The body stops at its first
 #' failing command, which is what a chain built on `--dependency=afterok`
 #' needs.
+#'
+#' @section The memory lines on exit:
+#' The `EXIT` trap prints five lines in this order, after `batchit_end` and
+#' before `batchit_exit_code`. A value it cannot read gives a marker instead.
+#' The list of markers comes below.
+#'
+#' 1. `batchit_memory_peak_bytes`: `memory.peak` of the job shell's own
+#'    cgroup, in bytes. It includes page cache, which the kernel frees on
+#'    demand.
+#' 2. `batchit_memory_max_bytes`: `memory.max` of the limit cgroup, in bytes.
+#'    It is the literal `max` when no cgroup on the walk has a numeric limit.
+#' 3. `batchit_unreclaimable_peak_bytes`: the largest sample of the
+#'    unreclaimable bytes of the limit cgroup.
+#' 4. `batchit_unreclaimable_sample_seconds 10`: the interval between two
+#'    samples, in seconds.
+#' 5. `batchit_oom_kill`: the count of OOM kills in the subtree of the limit
+#'    cgroup during the job.
+#'
+#' To find how close a job came to being killed, compare
+#' `batchit_unreclaimable_peak_bytes` with `batchit_memory_max_bytes`, and
+#' read `batchit_oom_kill`. Do not use `batchit_memory_peak_bytes` for this.
+#' It reaches the limit on any job that reads enough data, with no kill. Jobs
+#' 216 and 217 on a single-node Slurm cluster each reached their 95G limit and
+#' had 0 OOM kills.
+#'
+#' The limit cgroup is the cgroup whose `memory.max` the kernel enforces. A
+#' Slurm job shell runs in a cgroup with no limit of its own. So the job walks
+#' up from the directory of the peak counter while a directory holds a
+#' readable `memory.max`. The smallest numeric `memory.max` wins. On a tie the
+#' outermost one wins, because it charges everything the OOM killer charges.
+#' With no numeric limit on the walk, the limit cgroup is the starting
+#' directory. A starting directory with no readable `memory.events` gives no
+#' limit cgroup. The job finds the limit cgroup once, before the body.
+#'
+#' One unreclaimable sample is `memory.current - (file - shmem) -
+#' slab_reclaimable` of the limit cgroup, clamped at 0. The fields `file`,
+#' `shmem` and `slab_reclaimable` come from `memory.stat`. The job takes one
+#' sample before the body, one every 10 s, and one in the exit trap. The
+#' value is an approximation of what the OOM killer cannot free. It assumes
+#' that swap is off. It ignores dirty and unevictable file pages, because it
+#' counts every file page outside shmem as reclaimable. It can miss a spike
+#' shorter than 10 s.
+#'
+#' A background loop takes the 10 s samples. The job disowns the loop, so a
+#' bare `wait` in the job body still returns. The exit trap sends SIGSTOP to
+#' the loop, then SIGKILL to the children of the loop, then SIGKILL to the
+#' loop. So no sampler process outlives the exit trap.
+#'
+#' `batchit_oom_kill` is the `oom_kill` count in `memory.events` of the limit
+#' cgroup at exit, less the count the job read before the body. So a kill
+#' from before the job does not count. This line is the verdict of the OOM
+#' killer itself.
+#'
+#' A value that cannot be read, or that is not a count, prints its marker and
+#' no number. There are four markers:
+#'
+#' * `batchit_peak_memory_unavailable` replaces `batchit_memory_peak_bytes`.
+#' * `batchit_memory_max_unavailable` replaces `batchit_memory_max_bytes`.
+#' * `batchit_unreclaimable_peak_unavailable` replaces both unreclaimable
+#'   lines.
+#' * `batchit_oom_kill_unavailable` replaces `batchit_oom_kill`.
+#'
+#' With no limit cgroup, every line except `batchit_memory_peak_bytes` prints
+#' its marker.
+#' batchit reads no second counter. `VmHWM` from `/proc/self/status` measures
+#' the job's own shell. It read 4,744 kB against a payload that held
+#' 2,000,000,000 bytes in a child R process.
+#'
+#' The lines print only if the job shell lives to run its exit trap. If the
+#' OOM killer kills the job shell itself, nothing prints. The Slurm job state
+#' still records the kill.
+#'
+#' The option `batchit.memory_peak_path` names an explicit peak counter and
+#' turns the derivation from `/proc/self/cgroup` off. Set it where the cluster
+#' keeps the counter somewhere else. The walk to the limit cgroup then starts
+#' from the directory of that counter. The root counter
+#' `/sys/fs/cgroup/memory.peak` is not readable inside a Slurm job, so the
+#' default reads the job shell's own cgroup.
 #'
 #' @section The version gate and its interpreter:
 #' A job that names `require_r_package` carries a version gate before its body.

@@ -159,7 +159,9 @@ test_that("every job file carries the four automatic items", {
   lines <- readLines(paths[[1]], warn = FALSE)
   abs_dir <- dirname(paths[[1]])
 
-  expect_true(paste0("#SBATCH --output=", abs_dir, "/proj_s1_%j.out") %in% lines)
+  expect_true(
+    paste0("#SBATCH --output=", abs_dir, "/proj_s1_%j.out") %in% lines
+  )
   expect_true(paste0("#SBATCH --error=", abs_dir, "/proj_s1_%j.err") %in% lines)
   expect_true(any(grepl("^printf 'batchit_start ", lines)))
   expect_true(any(grepl("batchit_record_peak_memory", lines)))
@@ -199,7 +201,10 @@ test_that("time is always set, and exclusive has an explicit false case", {
 test_that("an extra sbatch option reaches the job as a directive", {
   tmp <- withr::local_tempdir()
   paths <- batchit::slurm_write(
-    list(ok_job("proj_s1", sbatch = c(partition = "core", "mail-type" = "FAIL"))),
+    list(ok_job(
+      "proj_s1",
+      sbatch = c(partition = "core", "mail-type" = "FAIL")
+    )),
     file.path(tmp, "chain")
   )
   lines <- readLines(paths[[1]], warn = FALSE)
@@ -306,7 +311,10 @@ test_that("slurm_stub_path() refuses a Slurm command the caller left unstubbed",
     c(PATH = stub_path),
     run_bash(paths[[2]], tmp, "unstubbed")
   )
-  why <- paste(c("stderr:", run[["err"]], "stdout:", run[["out"]]), collapse = "\n")
+  why <- paste(
+    c("stderr:", run[["err"]], "stdout:", run[["out"]]),
+    collapse = "\n"
+  )
 
   expect_identical(run[["status"]], 1L, info = why)
   expect_match(
@@ -478,7 +486,10 @@ test_that("a job that can read the counter reports its value", {
 
 test_that("the default job derives the counter of its own cgroup", {
   tmp <- withr::local_tempdir()
-  paths <- batchit::slurm_write(list(ok_job("proj_s1")), file.path(tmp, "chain"))
+  paths <- batchit::slurm_write(
+    list(ok_job("proj_s1")),
+    file.path(tmp, "chain")
+  )
   lines <- readLines(paths[[1]], warn = FALSE)
 
   # The two branch tests above each set `batchit.memory_peak_path`, so this is
@@ -554,6 +565,294 @@ test_that("no generated file mentions VmHWM, under either emitted shape", {
   }
 })
 
+# --- the limit cgroup --------------------------------------------------------
+#
+# A fake tree in the shape job 217 measured: the job script's own cgroup
+# (`task`) has memory.max `max`, and the limit sits on two ancestors at once.
+# `cg` has no memory.max, as /sys/fs/cgroup has none, so the walk ends there.
+
+events_lines <- function(oom_kill) {
+  c(
+    "low 0",
+    "high 0",
+    "max 0",
+    "oom 0",
+    paste("oom_kill", oom_kill),
+    "oom_group_kill 0"
+  )
+}
+
+limit_tree <- function(tmp, events = TRUE) {
+  cg <- file.path(tmp, "cg")
+  job <- file.path(cg, "job")
+  user <- file.path(job, "user")
+  task <- file.path(user, "task")
+  dir.create(task, recursive = TRUE)
+  writeLines("1000000", file.path(job, "memory.max"))
+  writeLines("1000000", file.path(user, "memory.max"))
+  writeLines("max", file.path(task, "memory.max"))
+  writeLines("4096", file.path(task, "memory.peak"))
+  if (events) {
+    writeLines(events_lines(3), file.path(job, "memory.events"))
+    writeLines(events_lines(3), file.path(user, "memory.events"))
+    writeLines(events_lines(0), file.path(task, "memory.events"))
+  }
+  withr::local_options(
+    batchit.memory_peak_path = file.path(task, "memory.peak"),
+    .local_envir = parent.frame()
+  )
+  return(list(cg = cg, job = job, user = user, task = task))
+}
+
+# A body line that overwrites `path` with `lines`.
+write_body <- function(path, lines) {
+  return(paste0(
+    "printf '%s\\n' ",
+    paste(shQuote(lines, type = "sh"), collapse = " "),
+    " > ",
+    shQuote(path, type = "sh")
+  ))
+}
+
+test_that("the limit cgroup is the outermost of a tie", {
+  tmp <- withr::local_tempdir()
+  tree <- limit_tree(tmp)
+  script <- write_body(file.path(tree$job, "memory.events"), events_lines(4))
+  paths <- batchit::slurm_write(
+    list(ok_job("tie", script = script)),
+    file.path(tmp, "chain")
+  )
+  run <- run_bash(paths[[1]], tmp, "tie")
+
+  expect_identical(run[["status"]], 0L)
+  expect_true("batchit_memory_max_bytes 1000000" %in% run[["out"]])
+  expect_true("batchit_oom_kill 1" %in% run[["out"]])
+})
+
+test_that("a tree with no memory.events reports no limit and no kill count", {
+  tmp <- withr::local_tempdir()
+  limit_tree(tmp, events = FALSE)
+  paths <- batchit::slurm_write(
+    list(ok_job("noevents")),
+    file.path(tmp, "chain")
+  )
+  run <- run_bash(paths[[1]], tmp, "noevents")
+
+  expect_identical(run[["status"]], 0L)
+  expect_true("batchit_oom_kill_unavailable" %in% run[["out"]])
+  expect_true("batchit_memory_max_unavailable" %in% run[["out"]])
+  expect_identical(sum(grepl("^batchit_oom_kill [0-9]", run[["out"]])), 0L)
+})
+
+test_that("the default job carries the walk and derives its own cgroup", {
+  tmp <- withr::local_tempdir()
+  paths <- batchit::slurm_write(list(ok_job("walk")), file.path(tmp, "chain"))
+  lines <- readLines(paths[[1]], warn = FALSE)
+
+  expect_null(getOption("batchit.memory_peak_path"))
+  expect_true(any(grepl("/proc/self/cgroup", lines, fixed = TRUE)))
+  expect_true("batchit_find_limit_cgroup() {" %in% lines)
+  expect_true("batchit_find_limit_cgroup" %in% lines)
+  expect_true("  batchit_record_memory_max" %in% lines)
+  expect_true("  batchit_record_oom_kill" %in% lines)
+  skip_without_bash()
+  expect_identical(system2("bash", c("-n", shQuote(paths[[1]]))), 0L)
+})
+
+test_that("batchit_oom_kill is the kills during the body, not the total", {
+  tmp <- withr::local_tempdir()
+  tree <- limit_tree(tmp)
+  script <- write_body(file.path(tree$job, "memory.events"), events_lines(5))
+  paths <- batchit::slurm_write(
+    list(ok_job("delta", script = script)),
+    file.path(tmp, "chain")
+  )
+  run <- run_bash(paths[[1]], tmp, "delta")
+
+  expect_identical(run[["status"]], 0L)
+  expect_true("batchit_oom_kill 2" %in% run[["out"]])
+  expect_false("batchit_oom_kill 5" %in% run[["out"]])
+})
+
+test_that("a value that is not a count prints the unavailable marker", {
+  # The walk runs before the body and picks `job`. The body then writes
+  # garbage into the files the exit trap reads.
+  tmp <- withr::local_tempdir()
+  tree <- limit_tree(tmp)
+  script <- c(
+    write_body(file.path(tree$job, "memory.max"), "garbage"),
+    write_body(file.path(tree$task, "memory.peak"), "12x34")
+  )
+  paths <- batchit::slurm_write(
+    list(ok_job("garbage", script = paste(script, collapse = "\n"))),
+    file.path(tmp, "chain")
+  )
+  run <- run_bash(paths[[1]], tmp, "garbage")
+
+  expect_identical(run[["status"]], 0L)
+  expect_true("batchit_memory_max_unavailable" %in% run[["out"]])
+  expect_identical(
+    sum(grepl("batchit_memory_max_bytes", run[["out"]], fixed = TRUE)),
+    0L
+  )
+  expect_true("batchit_peak_memory_unavailable" %in% run[["out"]])
+  expect_identical(
+    sum(grepl("batchit_memory_peak_bytes", run[["out"]], fixed = TRUE)),
+    0L
+  )
+  expect_true("batchit_oom_kill 0" %in% run[["out"]])
+})
+
+# --- the unreclaimable peak --------------------------------------------------
+#
+# The same fake tree, with memory.current and memory.stat in `cg/job`. The
+# stat carries keys that share a prefix with the three the formula reads.
+
+stat_lines <- function(file = 0, shmem = 0, slab = 0) {
+  c(
+    "anon 1",
+    paste("file", file),
+    "file_mapped 77",
+    paste("shmem", shmem),
+    "shmem_thp 5",
+    "slab 99",
+    paste("slab_reclaimable", slab),
+    "slab_unreclaimable 11"
+  )
+}
+
+# Write memory.current and memory.stat into `dir` now.
+write_stat <- function(dir, current, ...) {
+  writeLines(as.character(current), file.path(dir, "memory.current"))
+  writeLines(stat_lines(...), file.path(dir, "memory.stat"))
+}
+
+test_that("the sample before the body counts towards the peak", {
+  tmp <- withr::local_tempdir()
+  tree <- limit_tree(tmp)
+  write_stat(tree$job, 900)
+  script <- write_body(file.path(tree$job, "memory.current"), "100")
+  paths <- batchit::slurm_write(
+    list(ok_job("first", script = script)),
+    file.path(tmp, "chain")
+  )
+  run <- run_bash(paths[[1]], tmp, "first")
+
+  expect_identical(run[["status"]], 0L)
+  expect_true("batchit_unreclaimable_peak_bytes 900" %in% run[["out"]])
+  expect_true("batchit_unreclaimable_sample_seconds 10" %in% run[["out"]])
+  # The trap order: end, peak, max, unreclaimable peak, seconds, oom_kill,
+  # exit code.
+  expect_identical(
+    sub(" .*", "", run[["out"]][-1]),
+    c(
+      "batchit_end",
+      "batchit_memory_peak_bytes",
+      "batchit_memory_max_bytes",
+      "batchit_unreclaimable_peak_bytes",
+      "batchit_unreclaimable_sample_seconds",
+      "batchit_oom_kill",
+      "batchit_exit_code"
+    )
+  )
+  expect_identical(run[["err"]], character(0))
+})
+
+test_that("unreclaimable bytes are current less non-shmem file less slab", {
+  tmp <- withr::local_tempdir()
+  tree <- limit_tree(tmp)
+  write_stat(tree$job, 5000, file = 3000, shmem = 500, slab = 200)
+  paths <- batchit::slurm_write(
+    list(ok_job("formula")),
+    file.path(tmp, "chain")
+  )
+  run <- run_bash(paths[[1]], tmp, "formula")
+
+  expect_identical(run[["status"]], 0L)
+  expect_true("batchit_unreclaimable_peak_bytes 2300" %in% run[["out"]])
+})
+
+test_that("the background loop samples during the body", {
+  # About 12 s: the loop takes its first sample 10 s after the body starts.
+  tmp <- withr::local_tempdir()
+  tree <- limit_tree(tmp)
+  write_stat(tree$job, 100)
+  current <- file.path(tree$job, "memory.current")
+  script <- c(
+    write_body(current, "700"),
+    "sleep 11",
+    write_body(current, "100")
+  )
+  paths <- batchit::slurm_write(
+    list(ok_job("loop", script = paste(script, collapse = "\n"))),
+    file.path(tmp, "chain")
+  )
+  run <- run_bash(paths[[1]], tmp, "loop")
+
+  expect_identical(run[["status"]], 0L)
+  expect_true("batchit_unreclaimable_peak_bytes 700" %in% run[["out"]])
+})
+
+test_that("no sampler process outlives the job script", {
+  skip_without_bash()
+  skip_if_not(nzchar(Sys.which("setsid")), "needs setsid")
+  tmp <- withr::local_tempdir()
+  tree <- limit_tree(tmp)
+  write_stat(tree$job, 100)
+  # The body prints its own pid. Under setsid that pid also leads the
+  # session and the process group, so `ps -g` finds every process it left.
+  paths <- batchit::slurm_write(
+    list(ok_job("orphan", script = "printf 'body_pid %s\\n' \"$$\"")),
+    file.path(tmp, "chain")
+  )
+  out <- file.path(tmp, "orphan.out")
+  status <- system2(
+    "setsid",
+    c("-w", "bash", shQuote(paths[[1]])),
+    stdout = out,
+    stderr = file.path(tmp, "orphan.err")
+  )
+  lines <- readLines(out, warn = FALSE)
+  pid <- sub("^body_pid ", "", grep("^body_pid ", lines, value = TRUE))
+
+  expect_identical(status, 0L)
+  expect_match(pid, "^[0-9]+$")
+  expect_true("batchit_unreclaimable_peak_bytes 100" %in% lines)
+  left <- "not checked"
+  for (i in 1:10) {
+    left <- suppressWarnings(
+      system2("ps", c("-o", "pid=", "-g", pid), stdout = TRUE, stderr = FALSE)
+    )
+    if (length(left) == 0L) {
+      break
+    }
+    Sys.sleep(0.1)
+  }
+  expect_identical(as.character(left), character(0))
+})
+
+test_that("a missing memory.stat prints the unreclaimable marker", {
+  tmp <- withr::local_tempdir()
+  tree <- limit_tree(tmp)
+  writeLines("900", file.path(tree$job, "memory.current"))
+  paths <- batchit::slurm_write(
+    list(ok_job("nostat")),
+    file.path(tmp, "chain")
+  )
+  run <- run_bash(paths[[1]], tmp, "nostat")
+
+  expect_identical(run[["status"]], 0L)
+  expect_true("batchit_unreclaimable_peak_unavailable" %in% run[["out"]])
+  expect_identical(
+    sum(grepl("batchit_unreclaimable_peak_bytes", run[["out"]], fixed = TRUE)),
+    0L
+  )
+  expect_identical(
+    sum(grepl("batchit_unreclaimable_sample_seconds", run[["out"]])),
+    0L
+  )
+})
+
 # --- rejections --------------------------------------------------------------
 
 test_that("slurm_write() rejects a job set it cannot write", {
@@ -598,7 +897,18 @@ test_that("slurm_write() rejects a directory a directive cannot carry", {
 # --- the reserved-key prefix rule -------------------------------------------
 
 test_that("slurm_it() rejects an abbreviation of a reserved sbatch key", {
-  abbreviations <- c("jo", "cp", "me", "ti", "ou", "er", "ex", "req", "no", "de")
+  abbreviations <- c(
+    "jo",
+    "cp",
+    "me",
+    "ti",
+    "ou",
+    "er",
+    "ex",
+    "req",
+    "no",
+    "de"
+  )
   for (key in abbreviations) {
     expect_error(
       batchit::slurm_it(
