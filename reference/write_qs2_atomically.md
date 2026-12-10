@@ -6,7 +6,7 @@ filesystems, and server-side atomic on SMB/CIFS. So an interrupted write
 leaves the destination either absent or complete. It is never a
 truncated file that a later read would halt on. An interruption here
 means a `SIGKILL`, a crash, or a dropped mount. `...` is forwarded to
-[`qs2::qs_save()`](https://rdrr.io/pkg/qs2/man/qs_save.html).
+[`qs2::qs_serialize()`](https://rdrr.io/pkg/qs2/man/qs_serialize.html).
 
 ## Usage
 
@@ -26,7 +26,8 @@ write_qs2_atomically(object, path, ...)
 
 - ...:
 
-  Passed to [`qs2::qs_save()`](https://rdrr.io/pkg/qs2/man/qs_save.html)
+  Passed to
+  [`qs2::qs_serialize()`](https://rdrr.io/pkg/qs2/man/qs_serialize.html)
   (e.g. `nthreads`).
 
 ## Value
@@ -34,6 +35,14 @@ write_qs2_atomically(object, path, ...)
 `path`, invisibly.
 
 ## Details
+
+Before the rename, the function reads the temporary file back and
+compares it byte for byte with the serialized object. On Linux, the read
+uses `dd iflag=direct`, which reads past the page cache. Where `dd` is
+missing or fails, the function reads the file normally. A mismatch
+causes a new write to the same temporary file. After 3 writes that do
+not match, the function stops with an error, and the destination does
+not change.
 
 The parent directory of `path` must already exist: this function never
 creates it.

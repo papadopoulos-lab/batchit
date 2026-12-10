@@ -138,9 +138,9 @@ squares <- run_and_collect(
   n_workers = 2
 )
 #>   [0/3] dispatching workers...
-#>   [1/3] complete  12:36:15
-#>   [2/3] complete  12:36:15
-#>   [3/3] complete  12:36:15
+#>   [1/3] complete  06:29:00
+#>   [2/3] complete  06:29:00
+#>   [3/3] complete  06:29:01
 squares
 #> [[1]]
 #> [1] 4

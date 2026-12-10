@@ -5,13 +5,13 @@ filesystems, and server-side atomic on SMB/CIFS. So an interrupted write
 leaves the destination either absent or complete. It is never a truncated
 file that a later read would halt on. An interruption here means a
 SIGKILL, a crash, or a dropped mount. ... is forwarded to
-qs2::qs_save()."><meta property="og:description" content="Writes to a uniquely-named temporary file in the same directory as path,
+qs2::qs_serialize()."><meta property="og:description" content="Writes to a uniquely-named temporary file in the same directory as path,
 then renames it into place. Rename-into-place is atomic on POSIX
 filesystems, and server-side atomic on SMB/CIFS. So an interrupted write
 leaves the destination either absent or complete. It is never a truncated
 file that a later read would halt on. An interruption here means a
 SIGKILL, a crash, or a dropped mount. ... is forwarded to
-qs2::qs_save()."><meta property="og:image" content="https://papadopoulos-lab.github.io/batchit/logo.png"></head><body>
+qs2::qs_serialize()."><meta property="og:image" content="https://papadopoulos-lab.github.io/batchit/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -19,7 +19,7 @@ qs2::qs_save()."><meta property="og:image" content="https://papadopoulos-lab.git
 
     <a class="navbar-brand me-2" href="../index.html">batchit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.10.24</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.10.25</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,7 +52,7 @@ filesystems, and server-side atomic on SMB/CIFS. So an interrupted write
 leaves the destination either absent or complete. It is never a truncated
 file that a later read would halt on. An interruption here means a
 <code>SIGKILL</code>, a crash, or a dropped mount. <code>...</code> is forwarded to
-<code><a href="https://rdrr.io/pkg/qs2/man/qs_save.html" class="external-link">qs2::qs_save()</a></code>.</p>
+<code><a href="https://rdrr.io/pkg/qs2/man/qs_serialize.html" class="external-link">qs2::qs_serialize()</a></code>.</p>
     </div>
 
     <div class="section level2">
@@ -73,7 +73,7 @@ file that a later read would halt on. An interruption here means a
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed to <code><a href="https://rdrr.io/pkg/qs2/man/qs_save.html" class="external-link">qs2::qs_save()</a></code> (e.g. <code>nthreads</code>).</p></dd>
+<dd><p>Passed to <code><a href="https://rdrr.io/pkg/qs2/man/qs_serialize.html" class="external-link">qs2::qs_serialize()</a></code> (e.g. <code>nthreads</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -82,7 +82,13 @@ file that a later read would halt on. An interruption here means a
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The parent directory of <code>path</code> must already exist: this function never
+    <p>Before the rename, the function reads the temporary file back and compares
+it byte for byte with the serialized object. On Linux, the read uses
+<code>dd iflag=direct</code>, which reads past the page cache. Where <code>dd</code> is missing or
+fails, the function reads the file normally. A mismatch causes a new write
+to the same temporary file. After 3 writes that do not match, the function
+stops with an error, and the destination does not change.</p>
+<p>The parent directory of <code>path</code> must already exist: this function never
 creates it.</p>
 <p>What this does <strong>not</strong> promise, stated because the tempting reading is
 wrong:</p><ul><li><p><strong>It is not durability.</strong> <code><a href="https://rdrr.io/r/base/files.html" class="external-link">file.rename()</a></code> is atomic with respect to other

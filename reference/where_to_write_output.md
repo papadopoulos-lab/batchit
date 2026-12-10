@@ -86,28 +86,28 @@ run_and_write_files_atomically(
   n_workers = 2
 )
 #>   [0/2] dispatching workers...
-#>   [1/2] complete  12:36:18
-#>   [2/2] complete  12:36:18
+#>   [1/2] complete  06:29:04
+#>   [2/2] complete  06:29:04
 #> $`1`
 #> $`1`$committed
 #>                                           squared 
-#> "/tmp/RtmpC5a6Ov/batchit-staged-example/sq_1.rds" 
+#> "/tmp/RtmpP79PGc/batchit-staged-example/sq_1.rds" 
 #>                                           doubled 
-#> "/tmp/RtmpC5a6Ov/batchit-staged-example/db_1.txt" 
+#> "/tmp/RtmpP79PGc/batchit-staged-example/db_1.txt" 
 #> 
 #> $`1`$attempt
-#> [1] "1e1f7e3ff181"
+#> [1] "1fe8aa6939b"
 #> 
 #> 
 #> $`2`
 #> $`2`$committed
 #>                                           squared 
-#> "/tmp/RtmpC5a6Ov/batchit-staged-example/sq_2.rds" 
+#> "/tmp/RtmpP79PGc/batchit-staged-example/sq_2.rds" 
 #>                                           doubled 
-#> "/tmp/RtmpC5a6Ov/batchit-staged-example/db_2.txt" 
+#> "/tmp/RtmpP79PGc/batchit-staged-example/db_2.txt" 
 #> 
 #> $`2`$attempt
-#> [1] "1e1f683c2cc7"
+#> [1] "1fe8152a2a51"
 #> 
 #> 
 readRDS(file.path(out_dir, "sq_1.rds")) # 4

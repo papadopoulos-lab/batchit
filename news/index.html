@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">batchit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.10.24</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.10.25</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,19 @@
       <small>Source: <a href="https://github.com/papadopoulos-lab/batchit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="26.10.25" id="batchit-261025">batchit 26.10.25<a class="anchor" aria-label="anchor" href="#batchit-261025"></a></h2>
+<ul><li>
+<strong>batchit reads back each qs2 file that it writes for its caller, and compares the bytes before the rename.</strong> The comparison is byte for byte, against the bytes from <code><a href="https://rdrr.io/pkg/qs2/man/qs_serialize.html" class="external-link">qs2::qs_serialize()</a></code>. The files are those of <code><a href="../reference/write_qs2_atomically.html">write_qs2_atomically()</a></code>, the outputs of a <code>style = "return"</code> item, the commit marker of <code><a href="../reference/run_and_write_files_atomically.html">run_and_write_files_atomically()</a></code>, and the dispatch envelope. A <code>style = "staged_writer"</code> target writes its own outputs. batchit reads them back only when the target writes them with <code><a href="../reference/write_qs2_atomically.html">write_qs2_atomically()</a></code>.</li>
+<li>
+<strong>A write to a CIFS share lost a 2 MiB block, which read back as zeros.</strong> Nothing found the damage until a later stage failed to decompress the file.</li>
+<li>
+<strong>On Linux the read-back uses <code>dd iflag=direct</code>, so it reads what the file server holds and not the local page cache.</strong> On other systems, where <code>dd</code> is missing, or when the direct read fails, batchit reads the file normally. This fallback prints no warning and no message.</li>
+<li>
+<strong>batchit writes a file that does not match again, up to 3 writes in total.</strong> After the third mismatch, the call stops with an error that names the file.</li>
+<li>
+<strong>The direct read costs time.</strong> A direct read and md5 of a 469 MB file (469,171,828 bytes) on a CIFS share took 6.6 s. The same read and md5 from the page cache took 1.7 s.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="26.10.24" id="batchit-261024">batchit 26.10.24<a class="anchor" aria-label="anchor" href="#batchit-261024"></a></h2>
 <ul><li>
