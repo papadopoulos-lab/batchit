@@ -399,7 +399,14 @@
 #' leaves the destination either absent or complete. It is never a truncated
 #' file that a later read would halt on. An interruption here means a
 #' `SIGKILL`, a crash, or a dropped mount. `...` is forwarded to
-#' [qs2::qs_save()].
+#' [qs2::qs_serialize()].
+#'
+#' Before the rename, the function reads the temporary file back and compares
+#' it byte for byte with the serialized object. On Linux, the read uses
+#' `dd iflag=direct`, which reads past the page cache. Where `dd` is missing or
+#' fails, the function reads the file normally. A mismatch causes a new write
+#' to the same temporary file. After 3 writes that do not match, the function
+#' stops with an error, and the destination does not change.
 #'
 #' The parent directory of `path` must already exist: this function never
 #' creates it.
@@ -434,7 +441,7 @@
 #'
 #' @param object Object to serialize.
 #' @param path Destination path. Its parent directory must already exist.
-#' @param ... Passed to [qs2::qs_save()] (e.g. `nthreads`).
+#' @param ... Passed to [qs2::qs_serialize()] (e.g. `nthreads`).
 #' @return `path`, invisibly.
 #' @examples
 #' path <- file.path(tempdir(), "cars.qs2")
@@ -468,7 +475,7 @@ write_qs2_atomically <- function(object, path, ...) {
   ok <- FALSE
   on.exit(if (!ok) unlink(tmp, force = TRUE), add = TRUE)
 
-  qs2::qs_save(object, tmp, ...)
+  .batch_qs2_save_verified(object, tmp, "write_qs2_atomically():", ...)
   # Deliberately NOT `.batch_atomic_replace()`: that helper is the commit
   # engine's single rename point and hard-codes a "batch commit:" message,
   # which a standalone save must not emit.
@@ -778,7 +785,7 @@ where_to_write_output <- function(name) {
         tmpdir = dirname(final)
       )
       pending <- c(pending, tmp)
-      qs2::qs_save(value[[nm]], tmp)
+      .batch_qs2_save_verified(value[[nm]], tmp, "batch commit:")
       out_tmp[[nm]] <- tmp
     }
   } else {
@@ -826,7 +833,7 @@ where_to_write_output <- function(name) {
     tmpdir = dirname(marker_path)
   )
   pending <- c(pending, marker_tmp)
-  qs2::qs_save(record, marker_tmp)
+  .batch_qs2_save_verified(record, marker_tmp, "batch commit:")
 
   # --- step 3: verify every temp is a regular, non-symlink file ----------------
   for (tp in c(out_tmp, marker_tmp)) {

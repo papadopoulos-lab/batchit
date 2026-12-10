@@ -82,13 +82,14 @@ test_that("the temp is created beside the destination, with no attempt token", {
   path <- file.path(dir, "x.qs2")
   seen <- NULL
 
+  real_write_bin <- base::writeBin
   testthat::local_mocked_bindings(
-    qs_save = function(object, file, ...) {
-      seen <<- file
-      writeLines("payload", file)
-      invisible(TRUE)
+    writeBin = function(object, con, size = NA_integer_,
+                        endian = .Platform$endian, useBytes = FALSE) {
+      seen <<- con
+      real_write_bin(object, con, size, endian, useBytes)
     },
-    .package = "qs2"
+    .package = "base"
   )
 
   write_qs2_atomically(1:3, path)

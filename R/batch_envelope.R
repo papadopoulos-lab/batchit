@@ -15,7 +15,7 @@
   tmp <- tempfile(pattern = paste0(basename(path), ".tmp"), tmpdir = dir)
   ok <- FALSE
   on.exit(if (!ok) unlink(tmp, force = TRUE), add = TRUE)
-  qs2::qs_save(object, tmp)
+  .batch_qs2_save_verified(object, tmp, ".batch_write_envelope():")
   if (!file.rename(tmp, path)) {
     stop(
       ".batch_write_envelope(): could not rename ",

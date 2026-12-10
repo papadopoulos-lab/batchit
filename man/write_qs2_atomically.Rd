@@ -11,7 +11,7 @@ write_qs2_atomically(object, path, ...)
 
 \item{path}{Destination path. Its parent directory must already exist.}
 
-\item{...}{Passed to \code{\link[qs2:qs_save]{qs2::qs_save()}} (e.g. \code{nthreads}).}
+\item{...}{Passed to \code{\link[qs2:qs_serialize]{qs2::qs_serialize()}} (e.g. \code{nthreads}).}
 }
 \value{
 \code{path}, invisibly.
@@ -23,9 +23,16 @@ filesystems, and server-side atomic on SMB/CIFS. So an interrupted write
 leaves the destination either absent or complete. It is never a truncated
 file that a later read would halt on. An interruption here means a
 \code{SIGKILL}, a crash, or a dropped mount. \code{...} is forwarded to
-\code{\link[qs2:qs_save]{qs2::qs_save()}}.
+\code{\link[qs2:qs_serialize]{qs2::qs_serialize()}}.
 }
 \details{
+Before the rename, the function reads the temporary file back and compares
+it byte for byte with the serialized object. On Linux, the read uses
+\verb{dd iflag=direct}, which reads past the page cache. Where \code{dd} is missing or
+fails, the function reads the file normally. A mismatch causes a new write
+to the same temporary file. After 3 writes that do not match, the function
+stops with an error, and the destination does not change.
+
 The parent directory of \code{path} must already exist: this function never
 creates it.
 

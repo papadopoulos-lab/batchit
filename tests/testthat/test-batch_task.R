@@ -960,3 +960,77 @@ test_that("run_and_write_files_atomically(): the deprecated `target = ` alias st
     "do not pass both"
   )
 })
+
+# --- verified commit write: a read-back mismatch stops the commit ------------
+# These call .batch_commit_task() IN-PROCESS. A mock set in this process does
+# not reach a dispatch child, so they never go through
+# run_and_write_files_atomically().
+
+commit_args <- function(dir) {
+  outputs <- batchit:::.batch_validate_output_paths(
+    c(primary = file.path(dir, "commit_primary.qs2")),
+    "c1"
+  )
+  list(
+    outputs = outputs,
+    marker_path = batchit:::.batch_task_marker_path(outputs, "c1"),
+    attempt = batchit:::.batch_new_attempt_token()
+  )
+}
+
+# A .batch_read_back() mock that returns the real bytes with the first byte
+# flipped when the basename of `path` starts with `prefix`, and the real
+# bytes otherwise.
+mismatch_read_back_for <- function(prefix) {
+  real <- batchit:::.batch_read_back
+  force(prefix)
+  return(function(path, n) {
+    got <- real(path, n)
+    if (startsWith(basename(path), prefix)) {
+      got[1] <- xor(got[1], as.raw(0xff))
+    }
+    return(got)
+  })
+}
+
+test_that(".batch_commit_task() stops with 'batch commit:' when an output temp reads back wrong, and leaves no output", {
+  dir <- withr::local_tempdir()
+  a <- commit_args(dir)
+  local_mocked_bindings(
+    .batch_read_back = mismatch_read_back_for(basename(a$outputs[["primary"]]))
+  )
+
+  expect_error(
+    batchit:::.batch_commit_task(
+      list(primary = 1:10),
+      a$outputs,
+      a$marker_path,
+      a$attempt,
+      style = "return"
+    ),
+    "^batch commit:"
+  )
+  expect_false(file.exists(a$outputs[["primary"]]))
+  expect_false(file.exists(a$marker_path))
+  expect_length(list.files(dir, pattern = "\\.tmp", all.files = TRUE), 0L)
+})
+
+test_that(".batch_commit_task() stops with 'batch commit:' when the marker temp reads back wrong, and writes no marker", {
+  dir <- withr::local_tempdir()
+  a <- commit_args(dir)
+  local_mocked_bindings(
+    .batch_read_back = mismatch_read_back_for(basename(a$marker_path))
+  )
+
+  expect_error(
+    batchit:::.batch_commit_task(
+      list(primary = 1:10),
+      a$outputs,
+      a$marker_path,
+      a$attempt,
+      style = "return"
+    ),
+    "^batch commit:"
+  )
+  expect_false(file.exists(a$marker_path))
+})

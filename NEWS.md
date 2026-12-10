@@ -1,3 +1,11 @@
+# batchit 26.10.25
+
+- **batchit reads back each qs2 file that it writes for its caller, and compares the bytes before the rename.** The comparison is byte for byte, against the bytes from `qs2::qs_serialize()`. The files are those of `write_qs2_atomically()`, the outputs of a `style = "return"` item, the commit marker of `run_and_write_files_atomically()`, and the dispatch envelope. A `style = "staged_writer"` target writes its own outputs. batchit reads them back only when the target writes them with `write_qs2_atomically()`.
+- **A write to a CIFS share lost a 2 MiB block, which read back as zeros.** Nothing found the damage until a later stage failed to decompress the file.
+- **On Linux the read-back uses `dd iflag=direct`, so it reads what the file server holds and not the local page cache.** On other systems, where `dd` is missing, or when the direct read fails, batchit reads the file normally. This fallback prints no warning and no message.
+- **batchit writes a file that does not match again, up to 3 writes in total.** After the third mismatch, the call stops with an error that names the file.
+- **The direct read costs time.** A direct read and md5 of a 469 MB file (469,171,828 bytes) on a CIFS share took 6.6 s. The same read and md5 from the page cache took 1.7 s.
+
 # batchit 26.10.24
 
 - **A job prints four new memory lines on exit, read from the limit cgroup.** The limit cgroup is the cgroup whose `memory.max` the kernel enforces. The job finds it by a walk up from its own cgroup. The lines are `batchit_memory_max_bytes`, `batchit_unreclaimable_peak_bytes`, `batchit_unreclaimable_sample_seconds` and `batchit_oom_kill`. `?slurm_write` says what each one measures (skalkidou-lab/structural-mht-registry-data#45).

@@ -180,3 +180,15 @@ test_that("everything .batch_worker_check() REJECTS, .batch_check_envelope() als
     }
   }
 })
+
+test_that(".batch_write_envelope() stops when the envelope temp never reads back right", {
+  dir <- withr::local_tempdir()
+  path <- file.path(dir, "envelope.qs2")
+  local_mocked_bindings(.batch_read_back = function(path, n) raw(0))
+
+  expect_error(
+    batchit:::.batch_write_envelope(list(a = 1L), path),
+    "^\\.batch_write_envelope\\(\\):"
+  )
+  expect_false(file.exists(path))
+})
