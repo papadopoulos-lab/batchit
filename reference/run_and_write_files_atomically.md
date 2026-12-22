@@ -244,29 +244,29 @@ result <- run_and_write_files_atomically(
   n_workers = 2
 )
 #>   [0/2] dispatching workers...
-#>   [1/2] complete  06:29:02
-#>   [2/2] complete  06:29:02
+#>   [1/2] complete  06:59:34
+#>   [2/2] complete  06:59:34
 result
 #> $`1`
 #> $`1`$committed
 #>                                           squared 
-#> "/tmp/RtmpP79PGc/batchit-return-example/sq_1.qs2" 
+#> "/tmp/RtmpxwJhhp/batchit-return-example/sq_1.qs2" 
 #>                                           doubled 
-#> "/tmp/RtmpP79PGc/batchit-return-example/db_1.qs2" 
+#> "/tmp/RtmpxwJhhp/batchit-return-example/db_1.qs2" 
 #> 
 #> $`1`$attempt
-#> [1] "1fe8aeccce4"
+#> [1] "1acf477f9ab8"
 #> 
 #> 
 #> $`2`
 #> $`2`$committed
 #>                                           squared 
-#> "/tmp/RtmpP79PGc/batchit-return-example/sq_2.qs2" 
+#> "/tmp/RtmpxwJhhp/batchit-return-example/sq_2.qs2" 
 #>                                           doubled 
-#> "/tmp/RtmpP79PGc/batchit-return-example/db_2.qs2" 
+#> "/tmp/RtmpxwJhhp/batchit-return-example/db_2.qs2" 
 #> 
 #> $`2`$attempt
-#> [1] "1fe872c61335"
+#> [1] "1acf47e2ab45"
 #> 
 #> 
 qs2::qs_read(file.path(out_dir, "sq_1.qs2")) # 4

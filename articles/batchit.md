@@ -40,16 +40,16 @@ results <- run_and_collect(
   n_workers = 2
 )
 #>   [0/3] dispatching workers...
-#>   [1/3] complete  06:29:06
-#>   [2/3] complete  06:29:06
-#>   [3/3] complete  06:29:07
+#>   [1/3] complete  06:59:37
+#>   [2/3] complete  06:59:37
+#>   [3/3] complete  06:59:37
 
 results[[1]]
 #> $value
 #> [1] 4
 #> 
 #> $worker_pid
-#> [1] 9298
+#> [1] 7992
 ```
 
 batchit prints one dispatch line, and then one progress line per
@@ -62,10 +62,10 @@ ids with this session’s id:
 ``` r
 worker_pids <- vapply(results, function(r) r$worker_pid, integer(1))
 worker_pids
-#> [1] 9298 9300 9340
+#> [1] 7992 7994 8034
 
 Sys.getpid()
-#> [1] 9250
+#> [1] 7944
 Sys.getpid() %in% worker_pids
 #> [1] FALSE
 ```
@@ -281,13 +281,13 @@ batchit wrote. The record holds one element per item, in the order of
 str(record)
 #> List of 2
 #>  $ two  :List of 2
-#>   ..$ committed: Named chr [1:2] "/tmp/RtmpasKCsF/batchit-write/sq_two.qs2" "/tmp/RtmpasKCsF/batchit-write/db_two.qs2"
+#>   ..$ committed: Named chr [1:2] "/tmp/RtmptMGUZn/batchit-write/sq_two.qs2" "/tmp/RtmptMGUZn/batchit-write/db_two.qs2"
 #>   .. ..- attr(*, "names")= chr [1:2] "squared" "doubled"
-#>   ..$ attempt  : chr "242252168d25"
+#>   ..$ attempt  : chr "1f083e444e07"
 #>  $ three:List of 2
-#>   ..$ committed: Named chr [1:2] "/tmp/RtmpasKCsF/batchit-write/sq_three.qs2" "/tmp/RtmpasKCsF/batchit-write/db_three.qs2"
+#>   ..$ committed: Named chr [1:2] "/tmp/RtmptMGUZn/batchit-write/sq_three.qs2" "/tmp/RtmptMGUZn/batchit-write/db_three.qs2"
 #>   .. ..- attr(*, "names")= chr [1:2] "squared" "doubled"
-#>   ..$ attempt  : chr "24224439ff00"
+#>   ..$ attempt  : chr "1f08385b41f1"
 ```
 
 `committed` maps each declared output name to the final path batchit
@@ -620,7 +620,7 @@ run_and_collect(
 )
 #>   [0/1] dispatching workers...
 #> Warning: [batch item 'fit_01'] value looks unusual
-#>   [1/1] complete  06:29:14
+#>   [1/1] complete  06:59:42
 #> [[1]]
 #> [1] 1
 ```
@@ -767,8 +767,8 @@ writeLines(head(readLines(paths[1]), 15))
 #> #SBATCH --cpus-per-task=6
 #> #SBATCH --mem=85G
 #> #SBATCH --time=12:00:00
-#> #SBATCH --output=/tmp/RtmpasKCsF/slurm-chain/proj_s1_%j.out
-#> #SBATCH --error=/tmp/RtmpasKCsF/slurm-chain/proj_s1_%j.err
+#> #SBATCH --output=/tmp/RtmptMGUZn/slurm-chain/proj_s1_%j.out
+#> #SBATCH --error=/tmp/RtmptMGUZn/slurm-chain/proj_s1_%j.err
 #> #SBATCH --requeue
 #> 
 #> # Written by batchit::slurm_write(). An edit here is lost the next time
@@ -816,7 +816,7 @@ writeLines(submit[seq_len(first_submission - 1)])
 #> # This is the only generated file that names the submission command.
 #> set -euo pipefail
 #> 
-#> batchit_dir='/tmp/RtmpasKCsF/slurm-chain'
+#> batchit_dir='/tmp/RtmptMGUZn/slurm-chain'
 #> 
 #> # --- preflight ---------------------------------------------------------
 #> # Both checks run before the first submission, so a refusal costs

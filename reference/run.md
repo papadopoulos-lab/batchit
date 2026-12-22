@@ -153,9 +153,9 @@ run(
   n_workers = 2
 )
 #>   [0/3] dispatching workers...
-#>   [1/3] complete  06:28:59
-#>   [2/3] complete  06:28:59
-#>   [3/3] complete  06:29:00
+#>   [1/3] complete  06:59:32
+#>   [2/3] complete  06:59:32
+#>   [3/3] complete  06:59:32
 list.files(out_dir)
 #> [1] "1.rds" "2.rds" "3.rds"
 readRDS(file.path(out_dir, "2.rds")) # 4
