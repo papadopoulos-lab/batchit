@@ -84,11 +84,15 @@ calls.
 ## Documentation
 
 - [**Get started with batchit**](https://papadopoulos-lab.github.io/batchit/articles/batchit.html):
-  every exported function with worked examples, the rules an inline `fn` must
-  follow, and what the atomic-write guarantee does not cover. Also available as
-  `vignette("batchit")`.
+  the functions that run `fn`, with worked examples, and the rules an inline
+  `fn` must follow. Also available as `vignette("batchit")`.
+- [**Slurm: write a chain of jobs**](https://papadopoulos-lab.github.io/batchit/articles/slurm.html):
+  how to describe, write and submit a chain. Also available as
+  `vignette("slurm")`.
 - [**Reference**](https://papadopoulos-lab.github.io/batchit/reference/index.html):
   every argument of every exported function.
+  [`run_and_write_files_atomically()`](https://papadopoulos-lab.github.io/batchit/reference/run_and_write_files_atomically.html)
+  states what the atomic-write guarantee does not cover.
 - [**Changelog**](https://papadopoulos-lab.github.io/batchit/news/index.html)
 
 ## Provenance

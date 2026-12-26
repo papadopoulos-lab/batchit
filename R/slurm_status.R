@@ -504,7 +504,7 @@
 #'   follow them. A window that holds no job returns zero rows and every
 #'   column, so `x$state` on an empty result is `character(0)` and not an error.
 #' @family slurm
-#' @seealso `vignette("batchit")`, section "Slurm: write a chain of jobs".
+#' @seealso `vignette("slurm")`, "Slurm: write a chain of jobs".
 #' @examples
 #' \dontrun{
 #' slurm_status()

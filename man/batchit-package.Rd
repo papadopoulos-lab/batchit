@@ -29,8 +29,10 @@ built by \code{\link[=package_function]{package_function()}}. See that function'
 prefer one over the other.
 
 See \code{vignette("batchit")} for a worked example of each
-function. It also gives the rules an inline function must follow, and
-exactly what the atomic-write guarantee covers.
+dispatch function. It also gives the rules an inline function must follow.
+\code{\link[=run_and_write_files_atomically]{run_and_write_files_atomically()}} states exactly what the atomic-write
+guarantee covers. \code{vignette("slurm")} shows how to write a chain of Slurm
+jobs.
 }
 \section{Advanced}{
 

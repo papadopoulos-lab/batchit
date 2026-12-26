@@ -1,6 +1,6 @@
 Package: batchit
 Title: Run Long R Work Across Processes or a Scheduler
-Version: 26.10.25
+Version: 26.12.26
 Authors@R:
     c(
       person(
@@ -53,4 +53,4 @@ Suggests:
 VignetteBuilder: knitr
 Config/Needs/website: papadopoulos-lab/pptemplate
 Config/testthat/edition: 3
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.1

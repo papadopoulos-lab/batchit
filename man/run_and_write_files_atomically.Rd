@@ -34,7 +34,7 @@ argument is treated as a mistake, not as "use the default". A named entry
 keeps its name as that item's id; an unnamed entry is identified by its
 position instead (1, 2, 3, and so on). An item id MUST NOT contain \code{/} or
 \verb{\\}, because batchit builds an internal bookkeeping filename from it; see
-\code{vignette("batchit")}.}
+the Advanced section below.}
 
 \item{outputs}{The files \code{fn} must produce for each item. One element per
 item, in the same order as \code{items}. When \code{items} is named, you may
@@ -110,16 +110,23 @@ filesystem semantics batchit supports. But the SET can be torn, and a torn
 set has no valid marker vouching for it.
 
 AFTER THE MARKER IS WRITTEN: committed, even if the call reports failure.
-The worker serializes its result envelope only after it commits. A failure
-in that window leaves every final and the marker correctly in place, while
-the item is reported as failed.
+The worker serializes its result envelope only after it commits. That
+serialization can fail, or the worker can be killed in that window. Every
+final and the marker are then correctly in place, while the item is
+reported as failed.
 
 A \code{timeout} is NOT confined to one phase: it measures the worker's whole
-lifetime and can land in any of the three, including mid-commit.
+lifetime and can land in any of the three. A \code{timeout} can kill the worker
+in the middle of the commit. Do not read "timeout" as a pre-replacement
+failure.
 
 batchit never treats an existing output file as a reason to skip an item.
 It schedules every item, subject only to validation or an earlier failure
 stopping the call first.
+
+The guarantee is per item, not per call. When one item fails the call
+stops, but items that already committed keep their files. batchit does not
+undo them.
 
 There are two ways for \code{fn} to produce its declared outputs, chosen with
 \code{style}:
@@ -152,10 +159,10 @@ same code-identity check when \code{fn} is a \code{\link[=package_function]{pack
 
 After an item commits successfully, batchit leaves a small bookkeeping
 file named \verb{.batchit__<item id>}, as its own record that this run finished
-writing every declared file. There is ONE marker per item, in the
-directory of that item's lexicographically first declared output path. That
-is beside the outputs when they share a directory, and in one of them when
-they do not. Do not create, read, or rely on a file with that name
+writing every declared file. The marker tells a complete commit from a torn
+one. There is ONE marker per item, in the directory of that item's
+lexicographically first declared output path. That is beside the outputs
+when they share a directory, and in one of them when they do not. Do not create, read, or rely on a file with that name
 yourself. batchit manages it entirely, and overwrites it cleanly the next
 time that item id is committed.
 }
@@ -191,8 +198,9 @@ unlink(out_dir, recursive = TRUE)
 \code{style = "staged_writer"}, and \code{\link[=write_qs2_atomically]{write_qs2_atomically()}} for the same
 rename-into-place guarantee on a single file with no dispatch.
 
-\code{vignette("batchit")} states exactly what the
-atomic-write guarantee covers in each of its three phases.
+\code{vignette("batchit")} for a worked example of each \code{style}. This help
+page, and not that article, states exactly what the atomic-write
+guarantee covers.
 
 Other dispatch functions:
 \code{\link[=run]{run()}},

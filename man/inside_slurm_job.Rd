@@ -47,7 +47,7 @@ the login node and inside a Slurm job.
 inside_slurm_job()
 }
 \seealso{
-\code{vignette("batchit")}, section "Slurm: write a chain of jobs".
+\code{vignette("slurm")}, "Slurm: write a chain of jobs".
 
 Other slurm:
 \code{\link[=slurm_it]{slurm_it()}},

@@ -208,8 +208,7 @@
 #' @return Named character vector of job ids, in chain order. The names are
 #'   the stage names.
 #' @family slurm
-#' @seealso `vignette("batchit")`, section "Slurm: write a chain of
-#'   jobs".
+#' @seealso `vignette("slurm")`, "Slurm: write a chain of jobs".
 #' @examples
 #' \dontrun{
 #' jobs <- list(

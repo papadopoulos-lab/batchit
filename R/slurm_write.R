@@ -921,8 +921,7 @@
 #'   come first, in chain order, and the `submit.sh` path comes last. Every
 #'   path is mode 0755.
 #' @family slurm
-#' @seealso `vignette("batchit")`, section "Slurm: write a chain of
-#'   jobs".
+#' @seealso `vignette("slurm")`, "Slurm: write a chain of jobs".
 #' @examples
 #' dir <- file.path(tempdir(), "batchit-chain")
 #' jobs <- list(

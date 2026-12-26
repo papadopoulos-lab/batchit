@@ -60,7 +60,9 @@
 #' @param fn An object from [package_function()], naming a function in an
 #'   installed package. An inline function is not accepted here.
 #' @param ids One id per item, in the order you want items produced and run.
-#'   Must be unique, non-missing values (coerced to character).
+#'   Must be unique, non-missing values (coerced to character). An id MUST NOT
+#'   contain `/` or `\`, because batchit builds the name of the marker file
+#'   from it.
 #' @param producer A function of one argument, an item's id, that builds
 #'   and returns that one item. The item is a named list holding all of
 #'   `fn`'s arguments. It has exactly the shape one element of `items` has

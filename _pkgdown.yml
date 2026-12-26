@@ -39,6 +39,13 @@ authors:
   Richard Aubrey White:
     href: "https://www.rwhite.no"
 
+articles:
+- title: Articles
+  navbar: ~
+  contents:
+  - batchit
+  - slurm
+
 reference:
 - title: Dispatch a function across subprocesses
   desc: >

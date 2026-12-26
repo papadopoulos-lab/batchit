@@ -1,3 +1,10 @@
+# batchit 26.12.26
+
+- **The Slurm part of "Get started with batchit" is now its own article, `vignette("slurm")`.** The help pages of the Slurm functions name it.
+- **`?run_and_write_files_atomically` now holds the full statement of the atomic-write guarantee.** The article gives a short form with a link. The help page gains the statements that only the article made, such as that items that committed before another item failed keep their files.
+- **`?stream_from_parent_and_write_files_atomically` now says that an id must not contain `/` or `\`.** The function always refused such an id.
+- **Sentences that repeated a help page left the articles.** No function changed.
+
 # batchit 26.10.25
 
 - **batchit reads back each qs2 file that it writes for its caller, and compares the bytes before the rename.** The comparison is byte for byte, against the bytes from `qs2::qs_serialize()`. The files are those of `write_qs2_atomically()`, the outputs of a `style = "return"` item, the commit marker of `run_and_write_files_atomically()`, and the dispatch envelope. A `style = "staged_writer"` target writes its own outputs. batchit reads them back only when the target writes them with `write_qs2_atomically()`.

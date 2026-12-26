@@ -22,7 +22,9 @@ stream_from_parent_and_write_files_atomically(
 installed package. An inline function is not accepted here.}
 
 \item{ids}{One id per item, in the order you want items produced and run.
-Must be unique, non-missing values (coerced to character).}
+Must be unique, non-missing values (coerced to character). An id MUST NOT
+contain \code{/} or \verb{\\}, because batchit builds the name of the marker file
+from it.}
 
 \item{producer}{A function of one argument, an item's id, that builds
 and returns that one item. The item is a named list holding all of

@@ -97,8 +97,7 @@ slurm_submit(paths)
 }
 }
 \seealso{
-\code{vignette("batchit")}, section "Slurm: write a chain of
-jobs".
+\code{vignette("slurm")}, "Slurm: write a chain of jobs".
 
 Other slurm:
 \code{\link[=inside_slurm_job]{inside_slurm_job()}},

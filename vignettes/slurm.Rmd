@@ -1,0 +1,147 @@
+---
+title: "Slurm: write a chain of jobs"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Slurm: write a chain of jobs}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+Some work outlasts one R session, and a worker process cannot help with that.
+`slurm_it()`, `slurm_write()` and `slurm_submit()` are batchit's third execution
+shape. `slurm_it()` describes one Slurm job, `slurm_write()` writes that
+description as bash, and `slurm_submit()` runs the written driver. None of the
+three takes an `fn` or an `items` argument, because no R function crosses to a
+worker here.
+
+## Describe a job, then write the chain
+
+`slurm_it()` validates one job and returns an object. It writes nothing.
+
+```{r slurm_it}
+library(batchit)
+
+s1 <- slurm_it(
+  script = "Rscript s1_build.R",
+  name = "proj_s1",
+  cpus = 6,
+  mem = "85G",
+  time = "12:00:00"
+)
+
+class(s1)
+s1[["name"]]
+```
+
+`script` is shell text, and not an R function. batchit checks nothing in it
+against an R function's formals, because there is no R function here.
+
+`slurm_write()` takes one of those objects, or a list of them. It writes one bash
+file per job, plus a `submit.sh`. It returns the paths.
+
+```{r slurm_write}
+chain_dir <- file.path(tempdir(), "slurm-chain")
+
+paths <- slurm_write(
+  list(
+    s1,
+    slurm_it(
+      script = "Rscript s2_report.R",
+      name = "proj_s2",
+      cpus = 2,
+      mem = "8G",
+      time = "01:00:00"
+    )
+  ),
+  dir = chain_dir
+)
+
+basename(paths)
+```
+
+Each job file opens with the `#SBATCH` directives that `slurm_it()` validated.
+
+```{r slurm_job_head}
+writeLines(head(readLines(paths[1]), 15))
+```
+
+Your `script` goes at the end, unchanged.
+
+```{r slurm_job_body}
+writeLines(tail(readLines(paths[1]), 3))
+```
+
+## Writing and submitting are two calls
+
+`slurm_write()` writes `submit.sh` and submits nothing. `slurm_submit()` runs
+that driver, and only when you call it. It returns the job ids as a named
+character vector, with one name per stage. Read `submit.sh` between the two
+calls.
+
+`submit.sh` is the only generated file that names `sbatch`. A job file runs under
+Slurm and knows nothing about the chain. The two chunks below print the whole of
+`submit.sh`, unfiltered.
+
+The first part is everything above the first `sbatch` call: the preflight.
+
+```{r slurm_submit_preflight}
+submit <- readLines(paths[3])
+first_submission <- grep("sbatch", submit)[1]
+
+writeLines(submit[seq_len(first_submission - 1)])
+```
+
+The second part is the rest of the file, one `sbatch` call per job. List position
+is chain order, and each job after the first waits for the one before it to
+succeed.
+
+```{r slurm_submit_calls}
+writeLines(submit[seq(first_submission, length(submit))])
+```
+
+## `set -euo pipefail` changes what your script means
+
+Every generated job body runs under `set -euo pipefail`. The chain is built on
+`--dependency=afterok`, so a job that fails MUST stop rather than exit 0.
+
+That changes the meaning of your `script`. Two cases behave differently here than
+in an interactive shell:
+
+- a command that fails, where you relied on the next command running anyway;
+- an unset variable, where you relied on it expanding to empty.
+
+Check your `script` under `bash -euo pipefail` before you rely on the chain.
+
+## What the tests of `submit.sh` do not prove
+
+`submit.sh` refuses to submit in two cases. It refuses when the node is in a
+state that cannot run work. It also refuses when a job name in the chain already
+appears in `squeue`.
+
+The driver names the node with `hostname -s`, so it checks the node `submit.sh`
+runs on. On a cluster with a separate login node, that is the login node.
+
+The tests drive both checks with stub `hostname`, `sinfo`, `squeue` and `sbatch`
+programs on `PATH`. So they prove the shell branching, against a protocol the
+tests wrote. Four things stay unproven, and `?slurm_write` lists them:
+
+1. the argument spelling that the real `sinfo` and `squeue` accept;
+2. the output grammar that the real `sinfo` and `squeue` produce;
+3. which users' jobs `squeue` reports, because no option scopes the check to one
+   user;
+4. that two `submit.sh` runs started at the same time cannot both pass.
+
+Treat the duplicate check as a guard against your own second submission, and not
+as a lock.
+
+## Where to go next
+
+- `?slurm_it`, `?slurm_write` and `?slurm_submit` document the Slurm chain.
+- `?slurm_status` and `?inside_slurm_job` document the two helpers that this
+  article does not use.
+- [Get started with batchit](batchit.html) covers the functions that run `fn` in
+  worker processes.

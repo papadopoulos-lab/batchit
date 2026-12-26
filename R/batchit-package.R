@@ -20,8 +20,10 @@
 #' prefer one over the other.
 #'
 #' See `vignette("batchit")` for a worked example of each
-#' function. It also gives the rules an inline function must follow, and
-#' exactly what the atomic-write guarantee covers.
+#' dispatch function. It also gives the rules an inline function must follow.
+#' [run_and_write_files_atomically()] states exactly what the atomic-write
+#' guarantee covers. `vignette("slurm")` shows how to write a chain of Slurm
+#' jobs.
 #'
 #' @section Advanced:
 #' `run()`, `run_and_collect()`, and `run_and_write_files_atomically()` each

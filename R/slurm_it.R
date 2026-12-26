@@ -378,8 +378,7 @@
 #'   `require_r_package` and `sbatch`. `cpus` and `mem` come back as text,
 #'   whichever type the caller passed.
 #' @family slurm
-#' @seealso `vignette("batchit")`, section "Slurm: write a chain of
-#'   jobs".
+#' @seealso `vignette("slurm")`, "Slurm: write a chain of jobs".
 #' @examples
 #' job <- slurm_it(
 #'   script = "Rscript s1_build.R",

@@ -35,7 +35,7 @@
 #' @return `TRUE` when this process runs inside a Slurm job, and `FALSE`
 #'   otherwise.
 #' @family slurm
-#' @seealso `vignette("batchit")`, section "Slurm: write a chain of jobs".
+#' @seealso `vignette("slurm")`, "Slurm: write a chain of jobs".
 #' @examples
 #' inside_slurm_job()
 #' @export
