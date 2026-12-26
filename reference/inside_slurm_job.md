@@ -43,8 +43,8 @@ call depth, not the environment. Measured on this machine, it returns
 
 ## See also
 
-[`vignette("batchit")`](https://papadopoulos-lab.github.io/batchit/articles/batchit.md),
-section "Slurm: write a chain of jobs".
+[`vignette("slurm")`](https://papadopoulos-lab.github.io/batchit/articles/slurm.md),
+"Slurm: write a chain of jobs".
 
 Other slurm:
 [`slurm_it()`](https://papadopoulos-lab.github.io/batchit/reference/slurm_it.md),

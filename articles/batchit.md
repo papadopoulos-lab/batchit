@@ -17,15 +17,9 @@ two axes: how each call’s arguments reach the worker process, and what
 comes back.
 
 Some work outlasts one R session, and a worker process cannot help with
-that. Three more functions describe a chain of Slurm jobs, write it as
-bash, and submit it. They take no `fn` and no `items`. The section
-[Slurm: write a chain of jobs](#slurm-write-a-chain-of-jobs) covers
-them.
-
-Most examples in this article run when R builds the article, and show
-their real output. Two kinds do not run. The streaming example needs a
-package that you install yourself. The self-containedness fragments are
-there to be read.
+that. The article [Slurm: write a chain of
+jobs](https://papadopoulos-lab.github.io/batchit/articles/slurm.md)
+covers it.
 
 ## Your first dispatch
 
@@ -40,16 +34,16 @@ results <- run_and_collect(
   n_workers = 2
 )
 #>   [0/3] dispatching workers...
-#>   [1/3] complete  06:59:37
-#>   [2/3] complete  06:59:37
-#>   [3/3] complete  06:59:37
+#>   [1/3] complete  07:38:57
+#>   [2/3] complete  07:38:58
+#>   [3/3] complete  07:38:58
 
 results[[1]]
 #> $value
 #> [1] 4
 #> 
 #> $worker_pid
-#> [1] 7992
+#> [1] 8049
 ```
 
 batchit prints one dispatch line, and then one progress line per
@@ -62,16 +56,13 @@ ids with this session’s id:
 ``` r
 worker_pids <- vapply(results, function(r) r$worker_pid, integer(1))
 worker_pids
-#> [1] 7992 7994 8034
+#> [1] 8049 8051 8091
 
 Sys.getpid()
-#> [1] 7944
+#> [1] 8001
 Sys.getpid() %in% worker_pids
 #> [1] FALSE
 ```
-
-batchit started a fresh R process for each of the three items, and none
-of them was this session.
 
 ## What just happened
 
@@ -95,8 +86,7 @@ start a fresh one for every item.
 instead reuses a small pool of persistent worker processes (`mirai`
 daemons).
 
-**The parent R session** is the session you call batchit from. This
-article uses that term throughout.
+**The parent R session** is the session you call batchit from.
 
 ## Which of the four do I want?
 
@@ -120,8 +110,7 @@ too many items to keep as one list.
 | output files batchit writes | produced one at a time | [`stream_from_parent_and_write_files_atomically()`](https://papadopoulos-lab.github.io/batchit/reference/stream_from_parent_and_write_files_atomically.md) |
 
 Lazy production is available only in combination with batchit-managed
-output files. There is no streaming function that hands back raw return
-values.
+output files.
 
 Consider the simpler alternative before you reach for the streaming
 function. Put a small identifier or file path in each item. Have `fn`
@@ -153,7 +142,7 @@ squares
 
 The returned list carries no names, even though `items` was named
 `small`, `medium` and `large` here. The two file-writing functions below
-do name their result, so this difference is worth remembering.
+do name their result.
 
 Results also come back **in the order of `items`**, not in the order the
 worker processes finished. The first item below sleeps for a second and
@@ -179,9 +168,7 @@ run_and_collect(
 ```
 
 Every return value travels from the worker process back to the parent R
-session. A small object can also travel into a worker process as part of
-an item. For a large object, it is usually better to have `fn` read it
-from disk itself.
+session.
 
 ## `run()`: run items and discard the return values
 
@@ -215,8 +202,7 @@ qs2::qs_read(file.path(run_dir, "2.qs2"))
 ```
 
 Files that `fn` writes on its own, as here, get no protection from
-batchit. An interruption partway through writing `2.qs2` leaves a
-half-written `2.qs2` at that path.
+batchit. An interruption can leave a half-written file, and
 [`run_and_write_files_atomically()`](https://papadopoulos-lab.github.io/batchit/reference/run_and_write_files_atomically.md)
 is what prevents that.
 
@@ -281,13 +267,13 @@ batchit wrote. The record holds one element per item, in the order of
 str(record)
 #> List of 2
 #>  $ two  :List of 2
-#>   ..$ committed: Named chr [1:2] "/tmp/RtmptMGUZn/batchit-write/sq_two.qs2" "/tmp/RtmptMGUZn/batchit-write/db_two.qs2"
+#>   ..$ committed: Named chr [1:2] "/tmp/RtmpgnP4x5/batchit-write/sq_two.qs2" "/tmp/RtmpgnP4x5/batchit-write/db_two.qs2"
 #>   .. ..- attr(*, "names")= chr [1:2] "squared" "doubled"
-#>   ..$ attempt  : chr "1f083e444e07"
+#>   ..$ attempt  : chr "1f41488d3ccd"
 #>  $ three:List of 2
-#>   ..$ committed: Named chr [1:2] "/tmp/RtmptMGUZn/batchit-write/sq_three.qs2" "/tmp/RtmptMGUZn/batchit-write/db_three.qs2"
+#>   ..$ committed: Named chr [1:2] "/tmp/RtmpgnP4x5/batchit-write/sq_three.qs2" "/tmp/RtmpgnP4x5/batchit-write/db_three.qs2"
 #>   .. ..- attr(*, "names")= chr [1:2] "squared" "doubled"
-#>   ..$ attempt  : chr "1f08385b41f1"
+#>   ..$ attempt  : chr "1f413a3b4116"
 ```
 
 `committed` maps each declared output name to the final path batchit
@@ -325,7 +311,6 @@ readLines(file.path(write_dir, "db2.txt"))
 #> [1] "4"
 ```
 
-A discarded return value does not mean batchit takes your word for it.
 Before it commits, batchit checks that every declared output now exists
 at its staging path, as a plain, non-symlink file. It errors and names
 the output that is missing.
@@ -341,10 +326,8 @@ Two rules go with
     package in package-qualified form.
 
 Pick `"staged_writer"` when `fn` already writes files on its own. That
-covers a format other than `qs2`, and another package’s writer. `fn`
-then writes each file directly, instead of building the whole object in
-memory for batchit to serialize. Pick `"return"` the rest of the time,
-which is most of the time.
+covers a format other than `qs2`, and another package’s writer. Pick
+`"return"` the rest of the time, which is most of the time.
 
 ## `stream_from_parent_and_write_files_atomically()`: build items lazily
 
@@ -353,16 +336,11 @@ memory. Instead of `items`, give an `ids` vector and a `producer(id)`
 function that builds one item.
 
 batchit keeps at most `min(2 * n_workers, length(ids))` items in flight,
-and calls `producer()` only when one of those slots is free. A slot is
-not the same as an idle worker process. When every worker process is
-busy, roughly `n_workers` further items can already be produced and
-queued.
+and calls `producer()` only when one of those slots is free.
 
 The bound covers **produced item arguments only**. The `ids` vector, the
 `outputs` list and the accumulating result list live in the parent R
 session for the whole call. `n_workers` bounds none of those three.
-Streaming solves the problem of items too large to hold all at once. It
-does not make the per-item bookkeeping free.
 
 This example does not run here, because it needs a function inside a
 package that you install yourself.
@@ -410,10 +388,6 @@ Three differences from the other three functions.
     **not** reclaimed between items, the way process exit reclaims it
     elsewhere. So this function suits many small-to-medium items better
     than a few huge ones.
-
-Those daemons live in a private compute profile that batchit creates and
-tears down for the one call. It never touches a `mirai` daemon
-configuration you set up yourself.
 
 ## Naming the function: inline or `package_function()`
 
@@ -468,15 +442,10 @@ fn$formal_names
 ```
 
 The hash is deliberately narrow. It covers the target function’s own
-body and formals, and nothing else. A changed helper it calls, a changed
-constant, and a different dependency version are all outside it. A match
-proves that the body and the formals are the definition the parent R
-session hashed. It does not prove that behaviour is identical. The hash
-ignores comments and whitespace, so an installed package and a
-[`devtools::load_all()`](https://devtools.r-lib.org/reference/load_all.html)
-tree agree on identical code.
-
-`symbol` may name an internal function. It does not have to be exported.
+body and formals, and nothing else. A match does not prove that
+behaviour is identical.
+[`?package_function`](https://papadopoulos-lab.github.io/batchit/reference/package_function.md)
+lists what lies outside the hash.
 
 ## Name every argument, every time
 
@@ -507,10 +476,8 @@ run_and_collect(
 #> [1] 20
 ```
 
-A named default is what makes a forgotten argument visible. An argument
-you meant to set, but left out, otherwise looks exactly like one you
-left at its default deliberately. For the same reason, `fn` MUST NOT
-take `...`.
+A named default is what makes a forgotten argument visible. For the same
+reason, `fn` MUST NOT take `...`.
 
 ## What the atomic-write guarantee covers
 
@@ -518,52 +485,31 @@ batchit stages every one of an item’s declared outputs before it
 replaces any final file. It then replaces the final files one at a time,
 each by a rename within the destination directory. Last, it writes a
 marker recording the commit. The guarantee is different in each of those
-three phases.
+three phases:
 
-**Before the first replacement: fully covered.** The item can fail here
-in four ways:
+- **Before the first replacement: fully covered.** After a failure here,
+  **no declared output** is touched.
+- **During the replacement loop: not transactional.** Some of the item’s
+  outputs can then be new while others are still old. batchit never
+  rolls back a file it already renamed.
+- **After the marker is written: committed, but the call may still
+  report failure.**
 
-- an error in `fn`;
-- a `"return"` value whose names do not match the declared outputs;
-- a declared output a `"staged_writer"` never wrote;
-- a failure serializing one of the staged files.
+`timeout` can land in any of the three phases. Do not read “timeout” as
+a pre-replacement failure.
 
-After any of those four, **no declared output** is touched. Whatever was
-at those paths stays exactly as it was, and if nothing was there,
-nothing appears. batchit removes the item’s own previous marker before
-the first replacement, so that marker does not survive even here.
+The help page
+[`?run_and_write_files_atomically`](https://papadopoulos-lab.github.io/batchit/reference/run_and_write_files_atomically.html)
+states the whole guarantee. Read it before you rely on the files of a
+failed item.
 
-**During the replacement loop: not transactional.** The worker process
-can be killed partway through the loop, or a rename can fail. Some of
-the item’s outputs are then new while others are still old. batchit
-never rolls back a file it already renamed. An individual file is not
-left half-written, since rename replacement is atomic under the
-filesystem semantics batchit supports, but the *set* can be torn.
-
-**After the marker is written: committed, but the call may still report
-failure.** The worker serializes its result envelope only after it
-commits. That serialization can fail, or the worker can be killed in
-that window. Every final file and the marker are then correctly in
-place, while the call reports the item as failed.
-
-**A timeout is not confined to one phase.** `timeout` measures the
-worker process’s whole lifetime, so it can land in any of the three
-phases. batchit’s own source notes that a timeout can kill a worker
-mid-commit. Do not read “timeout” as a pre-replacement failure.
-
-The marker is what tells a complete commit from a torn one. It is a
-small file named `.batchit__<item id>`, written only after every
-replacement has succeeded. A torn set has no valid marker vouching for
-it. batchit places one per item, in the directory of the item’s
-lexicographically first declared output path. That is beside the outputs
-when they share a directory, and in one of them when they do not. Do not
-create, read or depend on that file yourself; batchit manages it.
-Because the name is built from the item id, an id used with either
-file-writing function MUST NOT contain `/` or `\`.
+The marker is a small file named `.batchit__<item id>`. Do not create,
+read or depend on that file yourself; batchit manages it. Because the
+name is built from the item id, an id used with either file-writing
+function MUST NOT contain `/` or `\`.
 
 **Not a skip mechanism.** batchit never treats an existing output file
-as a reason to skip an item. It schedules every item, subject only to
-validation or an earlier failure stopping the call first.
+as a reason to skip an item.
 
 **Per item, not per call.** When one item fails the call stops, but
 items that already committed keep their files. batchit does not undo
@@ -620,7 +566,7 @@ run_and_collect(
 )
 #>   [0/1] dispatching workers...
 #> Warning: [batch item 'fit_01'] value looks unusual
-#>   [1/1] complete  06:59:42
+#>   [1/1] complete  07:39:05
 #> [[1]]
 #> [1] 1
 ```
@@ -637,17 +583,13 @@ failure. Read that log; do not wait for an R warning.
 
 **`dev_path`** loads a package source tree in each worker process with
 [`devtools::load_all()`](https://devtools.r-lib.org/reference/load_all.html),
-instead of using the installed package. Which tree it must name depends
-on `fn`:
-
-- with a
-  [`package_function()`](https://papadopoulos-lab.github.io/batchit/reference/package_function.md)
-  target, it is that package’s source tree. Load the same tree in the
-  parent R session before you build the descriptor. The hash the parent
-  records then matches the code the worker process loads.
-- with an inline function, there is no consumer package to load, and
-  `dev_path` can only name batchit’s own source tree. It is useful when
-  you develop batchit itself.
+instead of using the installed package. With a
+[`package_function()`](https://papadopoulos-lab.github.io/batchit/reference/package_function.md)
+target, name that package’s source tree. Load the same tree in the
+parent R session before you build the descriptor. The hash the parent
+records then matches the code the worker process loads. With an inline
+function, `dev_path` can only name batchit’s own source tree. It is
+useful when you develop batchit itself.
 
 Leave it `NULL` to use installed packages. A path that does not exist,
 or that does not hold the expected package, is an error. It never falls
@@ -682,242 +624,17 @@ partial.
 
 It is independent of
 [`run_and_write_files_atomically()`](https://papadopoulos-lab.github.io/batchit/reference/run_and_write_files_atomically.md).
-It writes no marker. Its temporary file carries no dispatch attempt
-token, and that function’s failure cleanup does not sweep it. Read the
-three things it does **not** promise in
+It writes no marker. Read the three things it does **not** promise in
 [`?write_qs2_atomically`](https://papadopoulos-lab.github.io/batchit/reference/write_qs2_atomically.md)
-before you rely on it:
-
-- it is not durability, because a rename is not an `fsync`, so a power
-  loss can still lose the file;
-- it is not a lock, because two concurrent writers each produce a
-  complete file and the last rename wins;
-- a `SIGKILL` leaves the temporary file behind, since
-  [`on.exit()`](https://rdrr.io/r/base/on.exit.html) cannot run.
+before you rely on it. It is not durability, it is not a lock, and it
+does not always remove its temporary file.
 
 ## Slurm: write a chain of jobs
 
-[`slurm_it()`](https://papadopoulos-lab.github.io/batchit/reference/slurm_it.md),
-[`slurm_write()`](https://papadopoulos-lab.github.io/batchit/reference/slurm_write.md)
-and
-[`slurm_submit()`](https://papadopoulos-lab.github.io/batchit/reference/slurm_submit.md)
-are batchit’s third execution shape.
-[`slurm_it()`](https://papadopoulos-lab.github.io/batchit/reference/slurm_it.md)
-describes one Slurm job,
-[`slurm_write()`](https://papadopoulos-lab.github.io/batchit/reference/slurm_write.md)
-writes that description as bash, and
-[`slurm_submit()`](https://papadopoulos-lab.github.io/batchit/reference/slurm_submit.md)
-runs the written driver. None of the three takes an `fn` or an `items`
-argument, because no R function crosses to a worker here.
-
-[`slurm_it()`](https://papadopoulos-lab.github.io/batchit/reference/slurm_it.md)
-validates one job and returns an object. It writes nothing.
-
-``` r
-s1 <- slurm_it(
-  script = "Rscript s1_build.R",
-  name = "proj_s1",
-  cpus = 6,
-  mem = "85G",
-  time = "12:00:00"
-)
-
-class(s1)
-#> [1] "slurm_it"
-s1[["name"]]
-#> [1] "proj_s1"
-```
-
-`script` is shell text, and not an R function. batchit checks nothing in
-it against an R function’s formals, because there is no R function here.
-
-[`slurm_write()`](https://papadopoulos-lab.github.io/batchit/reference/slurm_write.md)
-takes one of those objects, or a list of them. It writes one bash file
-per job, plus a `submit.sh`. It returns the paths.
-
-``` r
-chain_dir <- file.path(tempdir(), "slurm-chain")
-
-paths <- slurm_write(
-  list(
-    s1,
-    slurm_it(
-      script = "Rscript s2_report.R",
-      name = "proj_s2",
-      cpus = 2,
-      mem = "8G",
-      time = "01:00:00"
-    )
-  ),
-  dir = chain_dir
-)
-
-basename(paths)
-#> [1] "proj_s1.sh" "proj_s2.sh" "submit.sh"
-```
-
-Each job file opens with the `#SBATCH` directives that
-[`slurm_it()`](https://papadopoulos-lab.github.io/batchit/reference/slurm_it.md)
-validated.
-
-``` r
-writeLines(head(readLines(paths[1]), 15))
-#> #!/bin/bash
-#> #SBATCH --job-name=proj_s1
-#> #SBATCH --cpus-per-task=6
-#> #SBATCH --mem=85G
-#> #SBATCH --time=12:00:00
-#> #SBATCH --output=/tmp/RtmptMGUZn/slurm-chain/proj_s1_%j.out
-#> #SBATCH --error=/tmp/RtmptMGUZn/slurm-chain/proj_s1_%j.err
-#> #SBATCH --requeue
-#> 
-#> # Written by batchit::slurm_write(). An edit here is lost the next time
-#> # the chain is written.
-#> #
-#> # The body stops at its first failing command, which is what a chain
-#> # built on --dependency=afterok needs.
-#> set -euo pipefail
-```
-
-Your `script` goes at the end, unchanged.
-
-``` r
-writeLines(tail(readLines(paths[1]), 3))
-#> # The job body, as the caller wrote it.
-#> Rscript s1_build.R
-```
-
-### Writing and submitting are two calls
-
-[`slurm_write()`](https://papadopoulos-lab.github.io/batchit/reference/slurm_write.md)
-writes `submit.sh` and submits nothing.
-[`slurm_submit()`](https://papadopoulos-lab.github.io/batchit/reference/slurm_submit.md)
-runs that driver, and only when you call it. It returns the job ids as a
-named character vector, with one name per stage. Read `submit.sh`
-between the two calls.
-
-`submit.sh` is the only generated file that names `sbatch`. A job file
-runs under Slurm and knows nothing about the chain. The two chunks below
-print the whole of `submit.sh`, unfiltered.
-
-The first part is everything above the first `sbatch` call: the
-preflight.
-
-``` r
-submit <- readLines(paths[3])
-first_submission <- grep("sbatch", submit)[1]
-
-writeLines(submit[seq_len(first_submission - 1)])
-#> #!/bin/bash
-#> #
-#> # Written by batchit::slurm_write(). An edit here is lost the next time
-#> # the chain is written.
-#> #
-#> # This is the only generated file that names the submission command.
-#> set -euo pipefail
-#> 
-#> batchit_dir='/tmp/RtmptMGUZn/slurm-chain'
-#> 
-#> # --- preflight ---------------------------------------------------------
-#> # Both checks run before the first submission, so a refusal costs
-#> # seconds and leaves the queue as it was.
-#> 
-#> batchit_refuse() {
-#>   printf 'batchit: REFUSED: %s\n' "$*" >&2
-#>   exit 1
-#> }
-#> 
-#> # 1. THIS node must be able to accept work. A check on any node in any
-#> #    state passes while the one node that matters is drained.
-#> if ! batchit_node="$(hostname -s)"; then
-#>   batchit_refuse 'hostname -s failed, so the node this chain would run on cannot be identified.'
-#> fi
-#> if ! batchit_state="$(sinfo -h -n "$batchit_node" -o '%T' | tr -d '*' | sort -u | paste -sd,)"; then
-#>   batchit_refuse "sinfo failed for node $batchit_node. Is slurmctld running?"
-#> fi
-#> if [ -z "$batchit_state" ]; then
-#>   batchit_refuse "sinfo reported no state for node $batchit_node. It exits 0 and prints nothing for a node it does not know, so check NodeName in slurm.conf."
-#> fi
-#> # EVERY state must be able to run work. A node drained in one partition
-#> # and idle in another arrives here as `drained,idle`. It will not run
-#> # the job, so the driver refuses.
-#> IFS=, read -ra batchit_states <<< "$batchit_state"
-#> for batchit_one in "${batchit_states[@]}"; do
-#>   case "$batchit_one" in
-#>     idle | mixed | allocated) : ;;
-#>     *)
-#>       batchit_refuse "node $batchit_node is in state '$batchit_state' and will not run work. If it is drained, fix the cause first, then: sudo scontrol update NodeName=$batchit_node State=RESUME"
-#>       ;;
-#>   esac
-#> done
-#> 
-#> # 2. Refuse a duplicate, and fail closed. A squeue that cannot answer
-#> #    leaves a second chain possible, so it is a reason to stop.
-#> if ! batchit_queued="$(squeue -h -o '%j')"; then
-#>   batchit_refuse 'squeue failed, so a duplicate submission cannot be ruled out.'
-#> fi
-#> # A here-string, and not printf | grep -q: grep -q exits at the first
-#> # match, printf takes SIGPIPE, and pipefail then reports 141 as no match.
-#> for batchit_name in 'proj_s1' 'proj_s2'; do
-#>   if grep -qxF -- "$batchit_name" <<< "$batchit_queued"; then
-#>     batchit_refuse "a job named $batchit_name is already queued or running."
-#>   fi
-#> done
-```
-
-The second part is the rest of the file, one `sbatch` call per job. List
-position is chain order, and each job after the first waits for the one
-before it to succeed.
-
-``` r
-writeLines(submit[seq(first_submission, length(submit))])
-#> batchit_jid_1="$(sbatch --parsable "$batchit_dir/proj_s1.sh" | cut -d';' -f1)"
-#> printf 'batchit_submitted %s %s\n' 'proj_s1' "$batchit_jid_1"
-#> 
-#> batchit_jid_2="$(sbatch --parsable --dependency=afterok:"$batchit_jid_1" --kill-on-invalid-dep=yes "$batchit_dir/proj_s2.sh" | cut -d';' -f1)"
-#> printf 'batchit_submitted %s %s\n' 'proj_s2' "$batchit_jid_2"
-```
-
-### `set -euo pipefail` changes what your script means
-
-Every generated job body runs under `set -euo pipefail`. The chain is
-built on `--dependency=afterok`, so a job that fails MUST stop rather
-than exit 0.
-
-That changes the meaning of your `script`. Two cases behave differently
-here than in an interactive shell:
-
-- a command that fails, where you relied on the next command running
-  anyway;
-- an unset variable, where you relied on it expanding to empty.
-
-Check your `script` under `bash -euo pipefail` before you rely on the
-chain.
-
-### What the tests of `submit.sh` do not prove
-
-`submit.sh` refuses to submit in two cases. It refuses when the node is
-in a state that cannot run work. It also refuses when a job name in the
-chain already appears in `squeue`.
-
-The driver names the node with `hostname -s`, so it checks the node
-`submit.sh` runs on. On a cluster with a separate login node, that is
-the login node.
-
-The tests drive both checks with stub `hostname`, `sinfo`, `squeue` and
-`sbatch` programs on `PATH`. So they prove the shell branching, against
-a protocol the tests wrote. Four things stay unproven, and
-[`?slurm_write`](https://papadopoulos-lab.github.io/batchit/reference/slurm_write.md)
-lists them:
-
-1.  the argument spelling that the real `sinfo` and `squeue` accept;
-2.  the output grammar that the real `sinfo` and `squeue` produce;
-3.  which users’ jobs `squeue` reports, because no option scopes the
-    check to one user;
-4.  that two `submit.sh` runs started at the same time cannot both pass.
-
-Treat the duplicate check as a guard against your own second submission,
-and not as a lock.
+Three more functions describe a chain of Slurm jobs, write it as bash,
+and submit it. They take no `fn` and no `items`. They have their own
+article: [Slurm: write a chain of
+jobs](https://papadopoulos-lab.github.io/batchit/articles/slurm.md).
 
 ## Where to go next
 
@@ -933,13 +650,6 @@ and not as a lock.
   document the two helpers.
 - [`?write_qs2_atomically`](https://papadopoulos-lab.github.io/batchit/reference/write_qs2_atomically.md)
   documents the standalone atomic writer.
-- [`?slurm_it`](https://papadopoulos-lab.github.io/batchit/reference/slurm_it.md),
-  [`?slurm_write`](https://papadopoulos-lab.github.io/batchit/reference/slurm_write.md)
-  and
-  [`?slurm_submit`](https://papadopoulos-lab.github.io/batchit/reference/slurm_submit.md)
-  document the Slurm chain.
-  [`?slurm_write`](https://papadopoulos-lab.github.io/batchit/reference/slurm_write.md)
-  lists the four things the preflight tests do not prove.
 - The [reference
   index](https://papadopoulos-lab.github.io/batchit/reference/index.html)
   lists every exported function on one page.

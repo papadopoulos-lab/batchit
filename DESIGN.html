@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">batchit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.10.25</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.26</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -17,6 +17,10 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="articles/batchit.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="articles/slurm.html">Slurm: write a chain of jobs</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json"></form></li>
@@ -34,7 +38,7 @@
 
 <div id="batchit-design" class="section level1">
 
-<p>Why batchit is built the way it is. This is the maintainer’s document. Users want <code>README.md</code>, the “Get started with batchit” vignette, and the help pages.</p>
+<p>Why batchit is built the way it is. This is the maintainer’s document. Users want <code>README.md</code>, the vignettes “Get started with batchit” and “Slurm: write a chain of jobs”, and the help pages.</p>
 <p>It replaces the two documents that used to sit here, <code>PHASE6_DESIGN.md</code> and <code>PUBLIC_API.md</code>. Those described the work while it was being planned, so they used function names that no longer exist and specified a skip mechanism that was later deleted. Everything below describes batchit as it is now. Section 10 records the history.</p>
 <div class="section level2">
 <h2 id="id_1-doctrine-batchit-holds-no-staleness-opinion">1. Doctrine: batchit holds no staleness opinion<a class="anchor" aria-label="anchor" href="#id_1-doctrine-batchit-holds-no-staleness-opinion"></a></h2>

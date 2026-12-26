@@ -21,7 +21,7 @@ function returns successfully."><meta property="og:image" content="https://papad
 
     <a class="navbar-brand me-2" href="../index.html">batchit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.10.25</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.26</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,6 +31,10 @@ function returns successfully."><meta property="og:image" content="https://papad
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/batchit.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/slurm.html">Slurm: write a chain of jobs</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -129,28 +133,28 @@ calling this inside <code>fn</code>.</p></div>
 <span class="r-in"><span>  n_workers <span class="op">=</span> <span class="fl">2</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   [0/2] dispatching workers...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   [1/2] complete  06:59:35</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   [2/2] complete  06:59:35</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   [1/2] complete  07:38:55</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   [2/2] complete  07:38:55</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $`1`</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $`1`$committed</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                           squared </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> "/tmp/RtmpxwJhhp/batchit-staged-example/sq_1.rds" </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> "/tmp/RtmpZ1vEDR/batchit-staged-example/sq_1.rds" </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                           doubled </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> "/tmp/RtmpxwJhhp/batchit-staged-example/db_1.txt" </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> "/tmp/RtmpZ1vEDR/batchit-staged-example/db_1.txt" </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $`1`$attempt</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "1acf2d32897a"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "1b07f640752"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $`2`</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $`2`$committed</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                           squared </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> "/tmp/RtmpxwJhhp/batchit-staged-example/sq_2.rds" </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> "/tmp/RtmpZ1vEDR/batchit-staged-example/sq_2.rds" </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                           doubled </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> "/tmp/RtmpxwJhhp/batchit-staged-example/db_2.txt" </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> "/tmp/RtmpZ1vEDR/batchit-staged-example/db_2.txt" </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $`2`$attempt</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "1acf7bc14fd"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "1b0764860a10"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">out_dir</span>, <span class="st">"sq_1.rds"</span><span class="op">)</span><span class="op">)</span> <span class="co"># 4</span></span></span>

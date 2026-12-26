@@ -1,5 +1,21 @@
 # Changelog
 
+## batchit 26.12.26
+
+- **The Slurm part of “Get started with batchit” is now its own article,
+  [`vignette("slurm")`](https://papadopoulos-lab.github.io/batchit/articles/slurm.md).**
+  The help pages of the Slurm functions name it.
+- **[`?run_and_write_files_atomically`](https://papadopoulos-lab.github.io/batchit/reference/run_and_write_files_atomically.md)
+  now holds the full statement of the atomic-write guarantee.** The
+  article gives a short form with a link. The help page gains the
+  statements that only the article made, such as that items that
+  committed before another item failed keep their files.
+- **[`?stream_from_parent_and_write_files_atomically`](https://papadopoulos-lab.github.io/batchit/reference/stream_from_parent_and_write_files_atomically.md)
+  now says that an id must not contain `/` or `\`.** The function always
+  refused such an id.
+- **Sentences that repeated a help page left the articles.** No function
+  changed.
+
 ## batchit 26.10.25
 
 - **batchit reads back each qs2 file that it writes for its caller, and

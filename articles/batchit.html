@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">batchit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.10.25</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.26</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,12 @@
       <ul class="navbar-nav me-auto">
 <li class="active nav-item"><a class="nav-link" href="../articles/batchit.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
+<li><a class="dropdown-item" href="../articles/slurm.html">Slurm: write a chain of jobs</a></li>
+  </ul>
+</li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
@@ -81,14 +87,8 @@ peaks at many gigabytes.</p>
 two axes: how each call’s arguments reach the worker process, and what
 comes back.</p>
 <p>Some work outlasts one R session, and a worker process cannot help
-with that. Three more functions describe a chain of Slurm jobs, write it
-as bash, and submit it. They take no <code>fn</code> and no
-<code>items</code>. The section <a href="#slurm-write-a-chain-of-jobs">Slurm: write a chain of jobs</a>
-covers them.</p>
-<p>Most examples in this article run when R builds the article, and show
-their real output. Two kinds do not run. The streaming example needs a
-package that you install yourself. The self-containedness fragments are
-there to be read.</p>
+with that. The article <a href="slurm.html">Slurm: write a chain of
+jobs</a> covers it.</p>
 </div>
 <div class="section level2">
 <h2 id="your-first-dispatch">Your first dispatch<a class="anchor" aria-label="anchor" href="#your-first-dispatch"></a>
@@ -103,16 +103,16 @@ there to be read.</p>
 <span>  n_workers <span class="op">=</span> <span class="fl">2</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;   [0/3] dispatching workers...</span></span>
-<span><span class="co">#&gt;   [1/3] complete  06:59:37</span></span>
-<span><span class="co">#&gt;   [2/3] complete  06:59:37</span></span>
-<span><span class="co">#&gt;   [3/3] complete  06:59:37</span></span>
+<span><span class="co">#&gt;   [1/3] complete  07:38:57</span></span>
+<span><span class="co">#&gt;   [2/3] complete  07:38:58</span></span>
+<span><span class="co">#&gt;   [3/3] complete  07:38:58</span></span>
 <span></span>
 <span><span class="va">results</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="co">#&gt; $value</span></span>
 <span><span class="co">#&gt; [1] 4</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $worker_pid</span></span>
-<span><span class="co">#&gt; [1] 7992</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 8049</span></span></code></pre></div>
 <p>batchit prints one dispatch line, and then one progress line per
 completed item. Most later examples in this article hide those lines, to
 keep the output short.</p>
@@ -121,14 +121,12 @@ ids with this session’s id:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">worker_pids</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">results</span>, <span class="kw">function</span><span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="va">r</span><span class="op">$</span><span class="va">worker_pid</span>, <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">worker_pids</span></span>
-<span><span class="co">#&gt; [1] 7992 7994 8034</span></span>
+<span><span class="co">#&gt; [1] 8049 8051 8091</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getpid.html" class="external-link">Sys.getpid</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 7944</span></span>
+<span><span class="co">#&gt; [1] 8001</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getpid.html" class="external-link">Sys.getpid</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">worker_pids</span></span>
 <span><span class="co">#&gt; [1] FALSE</span></span></code></pre></div>
-<p>batchit started a fresh R process for each of the three items, and
-none of them was this session.</p>
 </div>
 <div class="section level2">
 <h2 id="what-just-happened">What just happened<a class="anchor" aria-label="anchor" href="#what-just-happened"></a>
@@ -149,7 +147,7 @@ every item. <code><a href="../reference/stream_from_parent_and_write_files_atomi
 instead reuses a small pool of persistent worker processes
 (<code>mirai</code> daemons).</p>
 <p><strong>The parent R session</strong> is the session you call batchit
-from. This article uses that term throughout.</p>
+from.</p>
 </div>
 <div class="section level2">
 <h2 id="which-of-the-four-do-i-want">Which of the four do I want?<a class="anchor" aria-label="anchor" href="#which-of-the-four-do-i-want"></a>
@@ -200,8 +198,7 @@ when there are far too many items to keep as one list.</p>
 </tbody>
 </table>
 <p>Lazy production is available only in combination with batchit-managed
-output files. There is no streaming function that hands back raw return
-values.</p>
+output files.</p>
 <p>Consider the simpler alternative before you reach for the streaming
 function. Put a small identifier or file path in each item. Have
 <code>fn</code> load the large data itself, inside its worker process.
@@ -232,8 +229,7 @@ streaming function gives up.</p>
 <span><span class="co">#&gt; [1] 16</span></span></code></pre></div>
 <p>The returned list carries no names, even though <code>items</code>
 was named <code>small</code>, <code>medium</code> and <code>large</code>
-here. The two file-writing functions below do name their result, so this
-difference is worth remembering.</p>
+here. The two file-writing functions below do name their result.</p>
 <p>Results also come back <strong>in the order of
 <code>items</code></strong>, not in the order the worker processes
 finished. The first item below sleeps for a second and still lands
@@ -256,9 +252,7 @@ first:</p>
 <span><span class="co">#&gt; [[2]]</span></span>
 <span><span class="co">#&gt; [1] "fast"</span></span></code></pre></div>
 <p>Every return value travels from the worker process back to the parent
-R session. A small object can also travel into a worker process as part
-of an item. For a large object, it is usually better to have
-<code>fn</code> read it from disk itself.</p>
+R session.</p>
 </div>
 <div class="section level2">
 <h2 id="run-run-items-and-discard-the-return-values">
@@ -290,9 +284,8 @@ changes that worker process, not the parent R session.</p>
 <span><span class="fu">qs2</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/qs2/man/qs_read.html" class="external-link">qs_read</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">run_dir</span>, <span class="st">"2.qs2"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 4</span></span></code></pre></div>
 <p>Files that <code>fn</code> writes on its own, as here, get no
-protection from batchit. An interruption partway through writing
-<code>2.qs2</code> leaves a half-written <code>2.qs2</code> at that
-path. <code><a href="../reference/run_and_write_files_atomically.html">run_and_write_files_atomically()</a></code> is what prevents
+protection from batchit. An interruption can leave a half-written file,
+and <code><a href="../reference/run_and_write_files_atomically.html">run_and_write_files_atomically()</a></code> is what prevents
 that.</p>
 </div>
 <div class="section level2">
@@ -355,13 +348,13 @@ the order of <code>items</code>, named by item id:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">record</span><span class="op">)</span></span>
 <span><span class="co">#&gt; List of 2</span></span>
 <span><span class="co">#&gt;  $ two  :List of 2</span></span>
-<span><span class="co">#&gt;   ..$ committed: Named chr [1:2] "/tmp/RtmptMGUZn/batchit-write/sq_two.qs2" "/tmp/RtmptMGUZn/batchit-write/db_two.qs2"</span></span>
+<span><span class="co">#&gt;   ..$ committed: Named chr [1:2] "/tmp/RtmpgnP4x5/batchit-write/sq_two.qs2" "/tmp/RtmpgnP4x5/batchit-write/db_two.qs2"</span></span>
 <span><span class="co">#&gt;   .. ..- attr(*, "names")= chr [1:2] "squared" "doubled"</span></span>
-<span><span class="co">#&gt;   ..$ attempt  : chr "1f083e444e07"</span></span>
+<span><span class="co">#&gt;   ..$ attempt  : chr "1f41488d3ccd"</span></span>
 <span><span class="co">#&gt;  $ three:List of 2</span></span>
-<span><span class="co">#&gt;   ..$ committed: Named chr [1:2] "/tmp/RtmptMGUZn/batchit-write/sq_three.qs2" "/tmp/RtmptMGUZn/batchit-write/db_three.qs2"</span></span>
+<span><span class="co">#&gt;   ..$ committed: Named chr [1:2] "/tmp/RtmpgnP4x5/batchit-write/sq_three.qs2" "/tmp/RtmpgnP4x5/batchit-write/db_three.qs2"</span></span>
 <span><span class="co">#&gt;   .. ..- attr(*, "names")= chr [1:2] "squared" "doubled"</span></span>
-<span><span class="co">#&gt;   ..$ attempt  : chr "1f08385b41f1"</span></span></code></pre></div>
+<span><span class="co">#&gt;   ..$ attempt  : chr "1f413a3b4116"</span></span></code></pre></div>
 <p><code>committed</code> maps each declared output name to the final
 path batchit wrote. <code>attempt</code> is an internal per-item
 identifier; ignore it.</p>
@@ -398,8 +391,7 @@ each declared output to, and write there. batchit discards
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">write_dir</span>, <span class="st">"db2.txt"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "4"</span></span></code></pre></div>
-<p>A discarded return value does not mean batchit takes your word for
-it. Before it commits, batchit checks that every declared output now
+<p>Before it commits, batchit checks that every declared output now
 exists at its staging path, as a plain, non-symlink file. It errors and
 names the output that is missing.</p>
 <p>Two rules go with <code><a href="../reference/where_to_write_output.html">where_to_write_output()</a></code>:</p>
@@ -412,10 +404,8 @@ package-qualified form.</li>
 </ol>
 <p>Pick <code>"staged_writer"</code> when <code>fn</code> already writes
 files on its own. That covers a format other than <code>qs2</code>, and
-another package’s writer. <code>fn</code> then writes each file
-directly, instead of building the whole object in memory for batchit to
-serialize. Pick <code>"return"</code> the rest of the time, which is
-most of the time.</p>
+another package’s writer. Pick <code>"return"</code> the rest of the
+time, which is most of the time.</p>
 </div>
 </div>
 <div class="section level2">
@@ -429,15 +419,11 @@ use too much memory. Instead of <code>items</code>, give an
 builds one item.</p>
 <p>batchit keeps at most <code>min(2 * n_workers, length(ids))</code>
 items in flight, and calls <code>producer()</code> only when one of
-those slots is free. A slot is not the same as an idle worker process.
-When every worker process is busy, roughly <code>n_workers</code>
-further items can already be produced and queued.</p>
+those slots is free.</p>
 <p>The bound covers <strong>produced item arguments only</strong>. The
 <code>ids</code> vector, the <code>outputs</code> list and the
 accumulating result list live in the parent R session for the whole
-call. <code>n_workers</code> bounds none of those three. Streaming
-solves the problem of items too large to hold all at once. It does not
-make the per-item bookkeeping free.</p>
+call. <code>n_workers</code> bounds none of those three.</p>
 <p>This example does not run here, because it needs a function inside a
 package that you install yourself.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
@@ -483,9 +469,6 @@ Their memory is <strong>not</strong> reclaimed between items, the way
 process exit reclaims it elsewhere. So this function suits many
 small-to-medium items better than a few huge ones.</li>
 </ol>
-<p>Those daemons live in a private compute profile that batchit creates
-and tears down for the one call. It never touches a <code>mirai</code>
-daemon configuration you set up yourself.</p>
 </div>
 <div class="section level2">
 <h2 id="naming-the-function-inline-or-package_function">Naming the function: inline or <code>package_function()</code><a class="anchor" aria-label="anchor" href="#naming-the-function-inline-or-package_function"></a>
@@ -533,14 +516,9 @@ loads does not match. Use it for production runs.</p>
 <span><span class="va">fn</span><span class="op">$</span><span class="va">formal_names</span></span>
 <span><span class="co">#&gt; [1] "name"</span></span></code></pre></div>
 <p>The hash is deliberately narrow. It covers the target function’s own
-body and formals, and nothing else. A changed helper it calls, a changed
-constant, and a different dependency version are all outside it. A match
-proves that the body and the formals are the definition the parent R
-session hashed. It does not prove that behaviour is identical. The hash
-ignores comments and whitespace, so an installed package and a
-<code><a href="https://devtools.r-lib.org/reference/load_all.html" class="external-link">devtools::load_all()</a></code> tree agree on identical code.</p>
-<p><code>symbol</code> may name an internal function. It does not have
-to be exported.</p>
+body and formals, and nothing else. A match does not prove that
+behaviour is identical. <code><a href="../reference/package_function.html">?package_function</a></code> lists what lies
+outside the hash.</p>
 </div>
 <div class="section level2">
 <h2 id="name-every-argument-every-time">Name every argument, every time<a class="anchor" aria-label="anchor" href="#name-every-argument-every-time"></a>
@@ -567,10 +545,8 @@ even though <code>scale</code> has a default:</p>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; [[1]]</span></span>
 <span><span class="co">#&gt; [1] 20</span></span></code></pre></div>
-<p>A named default is what makes a forgotten argument visible. An
-argument you meant to set, but left out, otherwise looks exactly like
-one you left at its default deliberately. For the same reason,
-<code>fn</code> MUST NOT take <code>...</code>.</p>
+<p>A named default is what makes a forgotten argument visible. For the
+same reason, <code>fn</code> MUST NOT take <code>...</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="what-the-atomic-write-guarantee-covers">What the atomic-write guarantee covers<a class="anchor" aria-label="anchor" href="#what-the-atomic-write-guarantee-covers"></a>
@@ -579,52 +555,30 @@ one you left at its default deliberately. For the same reason,
 replaces any final file. It then replaces the final files one at a time,
 each by a rename within the destination directory. Last, it writes a
 marker recording the commit. The guarantee is different in each of those
-three phases.</p>
-<p><strong>Before the first replacement: fully covered.</strong> The
-item can fail here in four ways:</p>
+three phases:</p>
 <ul>
-<li>an error in <code>fn</code>;</li>
-<li>a <code>"return"</code> value whose names do not match the declared
-outputs;</li>
-<li>a declared output a <code>"staged_writer"</code> never wrote;</li>
-<li>a failure serializing one of the staged files.</li>
+<li>
+<strong>Before the first replacement: fully covered.</strong> After
+a failure here, <strong>no declared output</strong> is touched.</li>
+<li>
+<strong>During the replacement loop: not transactional.</strong>
+Some of the item’s outputs can then be new while others are still old.
+batchit never rolls back a file it already renamed.</li>
+<li><strong>After the marker is written: committed, but the call may
+still report failure.</strong></li>
 </ul>
-<p>After any of those four, <strong>no declared output</strong> is
-touched. Whatever was at those paths stays exactly as it was, and if
-nothing was there, nothing appears. batchit removes the item’s own
-previous marker before the first replacement, so that marker does not
-survive even here.</p>
-<p><strong>During the replacement loop: not transactional.</strong> The
-worker process can be killed partway through the loop, or a rename can
-fail. Some of the item’s outputs are then new while others are still
-old. batchit never rolls back a file it already renamed. An individual
-file is not left half-written, since rename replacement is atomic under
-the filesystem semantics batchit supports, but the <em>set</em> can be
-torn.</p>
-<p><strong>After the marker is written: committed, but the call may
-still report failure.</strong> The worker serializes its result envelope
-only after it commits. That serialization can fail, or the worker can be
-killed in that window. Every final file and the marker are then
-correctly in place, while the call reports the item as failed.</p>
-<p><strong>A timeout is not confined to one phase.</strong>
-<code>timeout</code> measures the worker process’s whole lifetime, so it
-can land in any of the three phases. batchit’s own source notes that a
-timeout can kill a worker mid-commit. Do not read “timeout” as a
-pre-replacement failure.</p>
-<p>The marker is what tells a complete commit from a torn one. It is a
-small file named <code>.batchit__&lt;item id&gt;</code>, written only
-after every replacement has succeeded. A torn set has no valid marker
-vouching for it. batchit places one per item, in the directory of the
-item’s lexicographically first declared output path. That is beside the
-outputs when they share a directory, and in one of them when they do
-not. Do not create, read or depend on that file yourself; batchit
-manages it. Because the name is built from the item id, an id used with
-either file-writing function MUST NOT contain <code>/</code> or
-<code>\</code>.</p>
+<p><code>timeout</code> can land in any of the three phases. Do not read
+“timeout” as a pre-replacement failure.</p>
+<p>The help page <a href="https://papadopoulos-lab.github.io/batchit/reference/run_and_write_files_atomically.html"><code>?run_and_write_files_atomically</code></a>
+states the whole guarantee. Read it before you rely on the files of a
+failed item.</p>
+<p>The marker is a small file named
+<code>.batchit__&lt;item id&gt;</code>. Do not create, read or depend on
+that file yourself; batchit manages it. Because the name is built from
+the item id, an id used with either file-writing function MUST NOT
+contain <code>/</code> or <code>\</code>.</p>
 <p><strong>Not a skip mechanism.</strong> batchit never treats an
-existing output file as a reason to skip an item. It schedules every
-item, subject only to validation or an earlier failure stopping the call
-first.</p>
+existing output file as a reason to skip an item.</p>
 <p><strong>Per item, not per call.</strong> When one item fails the call
 stops, but items that already committed keep their files. batchit does
 not undo them.</p>
@@ -673,7 +627,7 @@ with the item id:</p>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;   [0/1] dispatching workers...</span></span>
 <span><span class="co">#&gt; Warning: [batch item 'fit_01'] value looks unusual</span></span>
-<span><span class="co">#&gt;   [1/1] complete  06:59:42</span></span>
+<span><span class="co">#&gt;   [1/1] complete  07:39:05</span></span>
 <span><span class="co">#&gt; [[1]]</span></span>
 <span><span class="co">#&gt; [1] 1</span></span></code></pre></div>
 <p><strong>Only a completed item’s warnings reach you.</strong> If an
@@ -690,17 +644,12 @@ warning.</p>
 </h2>
 <p><strong><code>dev_path</code></strong> loads a package source tree in
 each worker process with <code><a href="https://devtools.r-lib.org/reference/load_all.html" class="external-link">devtools::load_all()</a></code>, instead of
-using the installed package. Which tree it must name depends on
-<code>fn</code>:</p>
-<ul>
-<li>with a <code><a href="../reference/package_function.html">package_function()</a></code> target, it is that package’s
-source tree. Load the same tree in the parent R session before you build
-the descriptor. The hash the parent records then matches the code the
-worker process loads.</li>
-<li>with an inline function, there is no consumer package to load, and
-<code>dev_path</code> can only name batchit’s own source tree. It is
-useful when you develop batchit itself.</li>
-</ul>
+using the installed package. With a <code><a href="../reference/package_function.html">package_function()</a></code>
+target, name that package’s source tree. Load the same tree in the
+parent R session before you build the descriptor. The hash the parent
+records then matches the code the worker process loads. With an inline
+function, <code>dev_path</code> can only name batchit’s own source tree.
+It is useful when you develop batchit itself.</p>
 <p>Leave it <code>NULL</code> to use installed packages. A path that
 does not exist, or that does not hold the expected package, is an error.
 It never falls back to the installed version quietly.</p>
@@ -729,221 +678,19 @@ later read halts on that file, and a long pipeline then restarts from
 the beginning. The destination is left either absent or complete, never
 partial.</p>
 <p>It is independent of <code><a href="../reference/run_and_write_files_atomically.html">run_and_write_files_atomically()</a></code>.
-It writes no marker. Its temporary file carries no dispatch attempt
-token, and that function’s failure cleanup does not sweep it. Read the
-three things it does <strong>not</strong> promise in
-<code><a href="../reference/write_qs2_atomically.html">?write_qs2_atomically</a></code> before you rely on it:</p>
-<ul>
-<li>it is not durability, because a rename is not an <code>fsync</code>,
-so a power loss can still lose the file;</li>
-<li>it is not a lock, because two concurrent writers each produce a
-complete file and the last rename wins;</li>
-<li>a <code>SIGKILL</code> leaves the temporary file behind, since
-<code><a href="https://rdrr.io/r/base/on.exit.html" class="external-link">on.exit()</a></code> cannot run.</li>
-</ul>
+It writes no marker. Read the three things it does <strong>not</strong>
+promise in <code><a href="../reference/write_qs2_atomically.html">?write_qs2_atomically</a></code> before you rely on it. It
+is not durability, it is not a lock, and it does not always remove its
+temporary file.</p>
 </div>
 <div class="section level2">
 <h2 id="slurm-write-a-chain-of-jobs">Slurm: write a chain of jobs<a class="anchor" aria-label="anchor" href="#slurm-write-a-chain-of-jobs"></a>
 </h2>
-<p><code><a href="../reference/slurm_it.html">slurm_it()</a></code>, <code><a href="../reference/slurm_write.html">slurm_write()</a></code> and
-<code><a href="../reference/slurm_submit.html">slurm_submit()</a></code> are batchit’s third execution shape.
-<code><a href="../reference/slurm_it.html">slurm_it()</a></code> describes one Slurm job,
-<code><a href="../reference/slurm_write.html">slurm_write()</a></code> writes that description as bash, and
-<code><a href="../reference/slurm_submit.html">slurm_submit()</a></code> runs the written driver. None of the three
-takes an <code>fn</code> or an <code>items</code> argument, because no R
-function crosses to a worker here.</p>
-<p><code><a href="../reference/slurm_it.html">slurm_it()</a></code> validates one job and returns an object. It
-writes nothing.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">s1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/slurm_it.html">slurm_it</a></span><span class="op">(</span></span>
-<span>  script <span class="op">=</span> <span class="st">"Rscript s1_build.R"</span>,</span>
-<span>  name <span class="op">=</span> <span class="st">"proj_s1"</span>,</span>
-<span>  cpus <span class="op">=</span> <span class="fl">6</span>,</span>
-<span>  mem <span class="op">=</span> <span class="st">"85G"</span>,</span>
-<span>  time <span class="op">=</span> <span class="st">"12:00:00"</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">s1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "slurm_it"</span></span>
-<span><span class="va">s1</span><span class="op">[[</span><span class="st">"name"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="co">#&gt; [1] "proj_s1"</span></span></code></pre></div>
-<p><code>script</code> is shell text, and not an R function. batchit
-checks nothing in it against an R function’s formals, because there is
-no R function here.</p>
-<p><code><a href="../reference/slurm_write.html">slurm_write()</a></code> takes one of those objects, or a list of
-them. It writes one bash file per job, plus a <code>submit.sh</code>. It
-returns the paths.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">chain_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"slurm-chain"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">paths</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/slurm_write.html">slurm_write</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    <span class="va">s1</span>,</span>
-<span>    <span class="fu"><a href="../reference/slurm_it.html">slurm_it</a></span><span class="op">(</span></span>
-<span>      script <span class="op">=</span> <span class="st">"Rscript s2_report.R"</span>,</span>
-<span>      name <span class="op">=</span> <span class="st">"proj_s2"</span>,</span>
-<span>      cpus <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>      mem <span class="op">=</span> <span class="st">"8G"</span>,</span>
-<span>      time <span class="op">=</span> <span class="st">"01:00:00"</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  dir <span class="op">=</span> <span class="va">chain_dir</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">basename</a></span><span class="op">(</span><span class="va">paths</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "proj_s1.sh" "proj_s2.sh" "submit.sh"</span></span></code></pre></div>
-<p>Each job file opens with the <code>#SBATCH</code> directives that
-<code><a href="../reference/slurm_it.html">slurm_it()</a></code> validated.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="va">paths</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>, <span class="fl">15</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; #!/bin/bash</span></span>
-<span><span class="co">#&gt; #SBATCH --job-name=proj_s1</span></span>
-<span><span class="co">#&gt; #SBATCH --cpus-per-task=6</span></span>
-<span><span class="co">#&gt; #SBATCH --mem=85G</span></span>
-<span><span class="co">#&gt; #SBATCH --time=12:00:00</span></span>
-<span><span class="co">#&gt; #SBATCH --output=/tmp/RtmptMGUZn/slurm-chain/proj_s1_%j.out</span></span>
-<span><span class="co">#&gt; #SBATCH --error=/tmp/RtmptMGUZn/slurm-chain/proj_s1_%j.err</span></span>
-<span><span class="co">#&gt; #SBATCH --requeue</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # Written by batchit::slurm_write(). An edit here is lost the next time</span></span>
-<span><span class="co">#&gt; # the chain is written.</span></span>
-<span><span class="co">#&gt; #</span></span>
-<span><span class="co">#&gt; # The body stops at its first failing command, which is what a chain</span></span>
-<span><span class="co">#&gt; # built on --dependency=afterok needs.</span></span>
-<span><span class="co">#&gt; set -euo pipefail</span></span></code></pre></div>
-<p>Your <code>script</code> goes at the end, unchanged.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="va">paths</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # The job body, as the caller wrote it.</span></span>
-<span><span class="co">#&gt; Rscript s1_build.R</span></span></code></pre></div>
-<div class="section level3">
-<h3 id="writing-and-submitting-are-two-calls">Writing and submitting are two calls<a class="anchor" aria-label="anchor" href="#writing-and-submitting-are-two-calls"></a>
-</h3>
-<p><code><a href="../reference/slurm_write.html">slurm_write()</a></code> writes <code>submit.sh</code> and submits
-nothing. <code><a href="../reference/slurm_submit.html">slurm_submit()</a></code> runs that driver, and only when you
-call it. It returns the job ids as a named character vector, with one
-name per stage. Read <code>submit.sh</code> between the two calls.</p>
-<p><code>submit.sh</code> is the only generated file that names
-<code>sbatch</code>. A job file runs under Slurm and knows nothing about
-the chain. The two chunks below print the whole of
-<code>submit.sh</code>, unfiltered.</p>
-<p>The first part is everything above the first <code>sbatch</code>
-call: the preflight.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">submit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="va">paths</span><span class="op">[</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">first_submission</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"sbatch"</span>, <span class="va">submit</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="va">submit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">first_submission</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt; #!/bin/bash</span></span>
-<span><span class="co">#&gt; #</span></span>
-<span><span class="co">#&gt; # Written by batchit::slurm_write(). An edit here is lost the next time</span></span>
-<span><span class="co">#&gt; # the chain is written.</span></span>
-<span><span class="co">#&gt; #</span></span>
-<span><span class="co">#&gt; # This is the only generated file that names the submission command.</span></span>
-<span><span class="co">#&gt; set -euo pipefail</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; batchit_dir='/tmp/RtmptMGUZn/slurm-chain'</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # --- preflight ---------------------------------------------------------</span></span>
-<span><span class="co">#&gt; # Both checks run before the first submission, so a refusal costs</span></span>
-<span><span class="co">#&gt; # seconds and leaves the queue as it was.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; batchit_refuse() {</span></span>
-<span><span class="co">#&gt;   printf 'batchit: REFUSED: %s\n' "$*" &gt;&amp;2</span></span>
-<span><span class="co">#&gt;   exit 1</span></span>
-<span><span class="co">#&gt; }</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # 1. THIS node must be able to accept work. A check on any node in any</span></span>
-<span><span class="co">#&gt; #    state passes while the one node that matters is drained.</span></span>
-<span><span class="co">#&gt; if ! batchit_node="$(hostname -s)"; then</span></span>
-<span><span class="co">#&gt;   batchit_refuse 'hostname -s failed, so the node this chain would run on cannot be identified.'</span></span>
-<span><span class="co">#&gt; fi</span></span>
-<span><span class="co">#&gt; if ! batchit_state="$(sinfo -h -n "$batchit_node" -o '%T' | tr -d '*' | sort -u | paste -sd,)"; then</span></span>
-<span><span class="co">#&gt;   batchit_refuse "sinfo failed for node $batchit_node. Is slurmctld running?"</span></span>
-<span><span class="co">#&gt; fi</span></span>
-<span><span class="co">#&gt; if [ -z "$batchit_state" ]; then</span></span>
-<span><span class="co">#&gt;   batchit_refuse "sinfo reported no state for node $batchit_node. It exits 0 and prints nothing for a node it does not know, so check NodeName in slurm.conf."</span></span>
-<span><span class="co">#&gt; fi</span></span>
-<span><span class="co">#&gt; # EVERY state must be able to run work. A node drained in one partition</span></span>
-<span><span class="co">#&gt; # and idle in another arrives here as `drained,idle`. It will not run</span></span>
-<span><span class="co">#&gt; # the job, so the driver refuses.</span></span>
-<span><span class="co">#&gt; IFS=, read -ra batchit_states &lt;&lt;&lt; "$batchit_state"</span></span>
-<span><span class="co">#&gt; for batchit_one in "${batchit_states[@]}"; do</span></span>
-<span><span class="co">#&gt;   case "$batchit_one" in</span></span>
-<span><span class="co">#&gt;     idle | mixed | allocated) : ;;</span></span>
-<span><span class="co">#&gt;     *)</span></span>
-<span><span class="co">#&gt;       batchit_refuse "node $batchit_node is in state '$batchit_state' and will not run work. If it is drained, fix the cause first, then: sudo scontrol update NodeName=$batchit_node State=RESUME"</span></span>
-<span><span class="co">#&gt;       ;;</span></span>
-<span><span class="co">#&gt;   esac</span></span>
-<span><span class="co">#&gt; done</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # 2. Refuse a duplicate, and fail closed. A squeue that cannot answer</span></span>
-<span><span class="co">#&gt; #    leaves a second chain possible, so it is a reason to stop.</span></span>
-<span><span class="co">#&gt; if ! batchit_queued="$(squeue -h -o '%j')"; then</span></span>
-<span><span class="co">#&gt;   batchit_refuse 'squeue failed, so a duplicate submission cannot be ruled out.'</span></span>
-<span><span class="co">#&gt; fi</span></span>
-<span><span class="co">#&gt; # A here-string, and not printf | grep -q: grep -q exits at the first</span></span>
-<span><span class="co">#&gt; # match, printf takes SIGPIPE, and pipefail then reports 141 as no match.</span></span>
-<span><span class="co">#&gt; for batchit_name in 'proj_s1' 'proj_s2'; do</span></span>
-<span><span class="co">#&gt;   if grep -qxF -- "$batchit_name" &lt;&lt;&lt; "$batchit_queued"; then</span></span>
-<span><span class="co">#&gt;     batchit_refuse "a job named $batchit_name is already queued or running."</span></span>
-<span><span class="co">#&gt;   fi</span></span>
-<span><span class="co">#&gt; done</span></span></code></pre></div>
-<p>The second part is the rest of the file, one <code>sbatch</code> call
-per job. List position is chain order, and each job after the first
-waits for the one before it to succeed.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="va">submit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="va">first_submission</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">submit</span><span class="op">)</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt; batchit_jid_1="$(sbatch --parsable "$batchit_dir/proj_s1.sh" | cut -d';' -f1)"</span></span>
-<span><span class="co">#&gt; printf 'batchit_submitted %s %s\n' 'proj_s1' "$batchit_jid_1"</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; batchit_jid_2="$(sbatch --parsable --dependency=afterok:"$batchit_jid_1" --kill-on-invalid-dep=yes "$batchit_dir/proj_s2.sh" | cut -d';' -f1)"</span></span>
-<span><span class="co">#&gt; printf 'batchit_submitted %s %s\n' 'proj_s2' "$batchit_jid_2"</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="set--euo-pipefail-changes-what-your-script-means">
-<code>set -euo pipefail</code> changes what your script means<a class="anchor" aria-label="anchor" href="#set--euo-pipefail-changes-what-your-script-means"></a>
-</h3>
-<p>Every generated job body runs under <code>set -euo pipefail</code>.
-The chain is built on <code>--dependency=afterok</code>, so a job that
-fails MUST stop rather than exit 0.</p>
-<p>That changes the meaning of your <code>script</code>. Two cases
-behave differently here than in an interactive shell:</p>
-<ul>
-<li>a command that fails, where you relied on the next command running
-anyway;</li>
-<li>an unset variable, where you relied on it expanding to empty.</li>
-</ul>
-<p>Check your <code>script</code> under <code>bash -euo pipefail</code>
-before you rely on the chain.</p>
-</div>
-<div class="section level3">
-<h3 id="what-the-tests-of-submit-sh-do-not-prove">What the tests of <code>submit.sh</code> do not prove<a class="anchor" aria-label="anchor" href="#what-the-tests-of-submit-sh-do-not-prove"></a>
-</h3>
-<p><code>submit.sh</code> refuses to submit in two cases. It refuses
-when the node is in a state that cannot run work. It also refuses when a
-job name in the chain already appears in <code>squeue</code>.</p>
-<p>The driver names the node with <code>hostname -s</code>, so it checks
-the node <code>submit.sh</code> runs on. On a cluster with a separate
-login node, that is the login node.</p>
-<p>The tests drive both checks with stub <code>hostname</code>,
-<code>sinfo</code>, <code>squeue</code> and <code>sbatch</code> programs
-on <code>PATH</code>. So they prove the shell branching, against a
-protocol the tests wrote. Four things stay unproven, and
-<code><a href="../reference/slurm_write.html">?slurm_write</a></code> lists them:</p>
-<ol style="list-style-type: decimal">
-<li>the argument spelling that the real <code>sinfo</code> and
-<code>squeue</code> accept;</li>
-<li>the output grammar that the real <code>sinfo</code> and
-<code>squeue</code> produce;</li>
-<li>which users’ jobs <code>squeue</code> reports, because no option
-scopes the check to one user;</li>
-<li>that two <code>submit.sh</code> runs started at the same time cannot
-both pass.</li>
-</ol>
-<p>Treat the duplicate check as a guard against your own second
-submission, and not as a lock.</p>
-</div>
+<!-- The published addresses of three sections that moved to slurm.Rmd. -->
+<p><span id="writing-and-submitting-are-two-calls"></span> <span id="set--euo-pipefail-changes-what-your-script-means"></span> <span id="what-the-tests-of-submit-sh-do-not-prove"></span></p>
+<p>Three more functions describe a chain of Slurm jobs, write it as
+bash, and submit it. They take no <code>fn</code> and no
+<code>items</code>. They have their own article: <a href="slurm.html">Slurm: write a chain of jobs</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="where-to-go-next">Where to go next<a class="anchor" aria-label="anchor" href="#where-to-go-next"></a>
@@ -960,11 +707,6 @@ every argument.</li>
 <li>
 <code><a href="../reference/write_qs2_atomically.html">?write_qs2_atomically</a></code> documents the standalone atomic
 writer.</li>
-<li>
-<code><a href="../reference/slurm_it.html">?slurm_it</a></code>, <code><a href="../reference/slurm_write.html">?slurm_write</a></code> and
-<code><a href="../reference/slurm_submit.html">?slurm_submit</a></code> document the Slurm chain.
-<code><a href="../reference/slurm_write.html">?slurm_write</a></code> lists the four things the preflight tests do
-not prove.</li>
 <li>The <a href="https://papadopoulos-lab.github.io/batchit/reference/index.html">reference
 index</a> lists every exported function on one page.</li>
 </ul>

@@ -212,8 +212,8 @@ branching against a protocol the tests wrote. Four things stay unproven.
 
 ## See also
 
-[`vignette("batchit")`](https://papadopoulos-lab.github.io/batchit/articles/batchit.md),
-section "Slurm: write a chain of jobs".
+[`vignette("slurm")`](https://papadopoulos-lab.github.io/batchit/articles/slurm.md),
+"Slurm: write a chain of jobs".
 
 Other slurm:
 [`inside_slurm_job()`](https://papadopoulos-lab.github.io/batchit/reference/inside_slurm_job.md),

@@ -25,9 +25,12 @@ See that function's help page for when to prefer one over the other.
 
 See
 [`vignette("batchit")`](https://papadopoulos-lab.github.io/batchit/articles/batchit.md)
-for a worked example of each function. It also gives the rules an inline
-function must follow, and exactly what the atomic-write guarantee
-covers.
+for a worked example of each dispatch function. It also gives the rules
+an inline function must follow.
+[`run_and_write_files_atomically()`](https://papadopoulos-lab.github.io/batchit/reference/run_and_write_files_atomically.md)
+states exactly what the atomic-write guarantee covers.
+[`vignette("slurm")`](https://papadopoulos-lab.github.io/batchit/articles/slurm.md)
+shows how to write a chain of Slurm jobs.
 
 ## Advanced
 

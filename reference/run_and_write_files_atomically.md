@@ -56,8 +56,7 @@ run_and_write_files_atomically(
   its name as that item's id; an unnamed entry is identified by its
   position instead (1, 2, 3, and so on). An item id MUST NOT contain `/`
   or `\`, because batchit builds an internal bookkeeping filename from
-  it; see
-  [`vignette("batchit")`](https://papadopoulos-lab.github.io/batchit/articles/batchit.md).
+  it; see the Advanced section below.
 
 - outputs:
 
@@ -147,15 +146,22 @@ be torn, and a torn set has no valid marker vouching for it.
 
 AFTER THE MARKER IS WRITTEN: committed, even if the call reports
 failure. The worker serializes its result envelope only after it
-commits. A failure in that window leaves every final and the marker
-correctly in place, while the item is reported as failed.
+commits. That serialization can fail, or the worker can be killed in
+that window. Every final and the marker are then correctly in place,
+while the item is reported as failed.
 
 A `timeout` is NOT confined to one phase: it measures the worker's whole
-lifetime and can land in any of the three, including mid-commit.
+lifetime and can land in any of the three. A `timeout` can kill the
+worker in the middle of the commit. Do not read "timeout" as a
+pre-replacement failure.
 
 batchit never treats an existing output file as a reason to skip an
 item. It schedules every item, subject only to validation or an earlier
 failure stopping the call first.
+
+The guarantee is per item, not per call. When one item fails the call
+stops, but items that already committed keep their files. batchit does
+not undo them.
 
 There are two ways for `fn` to produce its declared outputs, chosen with
 `style`:
@@ -200,12 +206,13 @@ Advanced section for both.
 
 After an item commits successfully, batchit leaves a small bookkeeping
 file named `.batchit__<item id>`, as its own record that this run
-finished writing every declared file. There is ONE marker per item, in
-the directory of that item's lexicographically first declared output
-path. That is beside the outputs when they share a directory, and in one
-of them when they do not. Do not create, read, or rely on a file with
-that name yourself. batchit manages it entirely, and overwrites it
-cleanly the next time that item id is committed.
+finished writing every declared file. The marker tells a complete commit
+from a torn one. There is ONE marker per item, in the directory of that
+item's lexicographically first declared output path. That is beside the
+outputs when they share a directory, and in one of them when they do
+not. Do not create, read, or rely on a file with that name yourself.
+batchit manages it entirely, and overwrites it cleanly the next time
+that item id is committed.
 
 ## See also
 
@@ -216,8 +223,8 @@ for the same rename-into-place guarantee on a single file with no
 dispatch.
 
 [`vignette("batchit")`](https://papadopoulos-lab.github.io/batchit/articles/batchit.md)
-states exactly what the atomic-write guarantee covers in each of its
-three phases.
+for a worked example of each `style`. This help page, and not that
+article, states exactly what the atomic-write guarantee covers.
 
 Other dispatch functions:
 [`run()`](https://papadopoulos-lab.github.io/batchit/reference/run.md),
@@ -244,29 +251,29 @@ result <- run_and_write_files_atomically(
   n_workers = 2
 )
 #>   [0/2] dispatching workers...
-#>   [1/2] complete  06:59:34
-#>   [2/2] complete  06:59:34
+#>   [1/2] complete  07:38:52
+#>   [2/2] complete  07:38:52
 result
 #> $`1`
 #> $`1`$committed
 #>                                           squared 
-#> "/tmp/RtmpxwJhhp/batchit-return-example/sq_1.qs2" 
+#> "/tmp/RtmpZ1vEDR/batchit-return-example/sq_1.qs2" 
 #>                                           doubled 
-#> "/tmp/RtmpxwJhhp/batchit-return-example/db_1.qs2" 
+#> "/tmp/RtmpZ1vEDR/batchit-return-example/db_1.qs2" 
 #> 
 #> $`1`$attempt
-#> [1] "1acf477f9ab8"
+#> [1] "1b07486c2915"
 #> 
 #> 
 #> $`2`
 #> $`2`$committed
 #>                                           squared 
-#> "/tmp/RtmpxwJhhp/batchit-return-example/sq_2.qs2" 
+#> "/tmp/RtmpZ1vEDR/batchit-return-example/sq_2.qs2" 
 #>                                           doubled 
-#> "/tmp/RtmpxwJhhp/batchit-return-example/db_2.qs2" 
+#> "/tmp/RtmpZ1vEDR/batchit-return-example/db_2.qs2" 
 #> 
 #> $`2`$attempt
-#> [1] "1acf47e2ab45"
+#> [1] "1b073f2d0f06"
 #> 
 #> 
 qs2::qs_read(file.path(out_dir, "sq_1.qs2")) # 4

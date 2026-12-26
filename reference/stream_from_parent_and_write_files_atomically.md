@@ -48,7 +48,9 @@ stream_from_parent_and_write_files_atomically(
 - ids:
 
   One id per item, in the order you want items produced and run. Must be
-  unique, non-missing values (coerced to character).
+  unique, non-missing values (coerced to character). An id MUST NOT
+  contain `/` or `\`, because batchit builds the name of the marker file
+  from it.
 
 - producer:
 
